@@ -13,6 +13,14 @@
 - Report the actual Cura version and process at connection and reject unintended runtime versions before Cura commands.
 - Add slice diagnostics, bounded waits, UFP export, screenshots, undo/redo and named print-job actions. Reinstall the plugin and restart Cura.
 
+=======
+## Unreleased
+
+- Linux desktop support: XDG configuration/data folder discovery for the server
+  and helper scripts, Secret Service pairing storage through libsecret, and a
+  Linux walkthrough and client template.
+- Start the UltiTuner helper with `python3` outside Windows and report a missing
+  private configuration instead of a bare `APPDATA` error.
 
 ## 0.1.14 — November 30, 2026
 
