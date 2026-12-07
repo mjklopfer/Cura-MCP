@@ -3,6 +3,8 @@
 ## 0.1.15
 
 - Report the actual Cura version and process at connection and reject unintended runtime versions before Cura commands.
+- Add slice diagnostics, bounded waits, UFP export, screenshots, undo/redo and named print-job actions. Reinstall the plugin and restart Cura.
+
 
 ## 0.1.14 — November 30, 2026
 
