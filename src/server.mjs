@@ -290,7 +290,7 @@ async function handle(request) {
       instructions: connectionMessage,
       protocolVersion: request.params?.protocolVersion || "2025-06-18",
       capabilities: { tools: {} },
-      serverInfo: { name: "cura-mcp-bridge", version: "0.1.15" }
+      serverInfo: { name: "cura-mcp-bridge", version: "0.1.16" }
     };
   }
   if (request.method === "tools/list") return { tools: [...tools, ...printerApiTools, ...curaApiTools, ...cloudApiTools, ...printerMonitorTools, ...ultiTunerTools] };

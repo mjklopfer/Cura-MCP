@@ -12,9 +12,23 @@ manager yielding a Paramiko-compatible client. It must verify a pinned host key
 and obtain credentials securely. Never embed a default password or accept unknown
 host keys. Install Paramiko separately if your transport uses it.
 
-Set `CURA_ULTITUNER_CONFIG` to an absolute private JSON file. Windows can also use
-`ultituner-mcp.json` in the user's Cura 5.14 or 5.13 configuration directory.
-That file contains absolute local paths (replace these placeholders):
+Server/helper 0.1.16 discovers `ultituner-mcp.json` in the user's Cura configuration
+directory on all desktop platforms:
+
+| Platform | Default location, relative to home unless stated otherwise |
+|---|---|
+| Windows | `%APPDATA%/cura/5.14/ultituner-mcp.json`; home `AppData/Roaming` if APPDATA is unset |
+| macOS | `Library/Application Support/cura/5.14/ultituner-mcp.json` |
+| Linux | `$XDG_CONFIG_HOME/cura/5.14/ultituner-mcp.json`; home `.config` if XDG_CONFIG_HOME is unset or relative |
+
+`CURA_ULTITUNER_CONFIG` overrides discovery with an existing absolute filename;
+an invalid explicit selection fails without searching elsewhere. Otherwise an
+explicit `CURA_MCP_BRIDGE_CONNECTION_PATH` selects the adjacent configuration
+file. Without those path overrides, `CURA_MCP_CURA_VERSION` selects a single
+profile; if unset, lookup checks 5.14 then 5.13. The helper never searches the
+project's working directory or creates a private transport configuration.
+
+The file contains absolute local paths (replace these placeholders):
 
 ```json
 {

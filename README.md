@@ -7,7 +7,7 @@ Node stdio server, and S5 R1 hardware/protocol research.
 
 Independent community project; not affiliated with or supported by UltiMaker.
 
-Current MCP server: **0.1.15**. Companion Cura plugin: **0.1.15**.
+Current MCP server: **0.1.16**. Companion Cura plugin: **0.1.15**.
 
 ## Reference configuration
 

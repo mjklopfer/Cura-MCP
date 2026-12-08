@@ -4,7 +4,7 @@ Original command semantics: https://github.com/SmithyAT/UltiTuner
 Copyright (c) 2022 Christian Schmied. MIT license; see third-party notice.
 No upstream hard-coded password or unknown-host acceptance is used here.
 """
-import base64,hashlib,importlib.util,json,os,sys
+import base64,hashlib,importlib.util,json,os,re,sys
 from pathlib import Path
 
 REMOTE=r'''
@@ -111,15 +111,44 @@ if action=='reboot_printer':subprocess.Popen(['systemctl','reboot'],stdout=subpr
 print(json.dumps({'requested':True,'action':action,'backup_id':backup.name,'backup_manifest':str(backup/'manifest.json'),'restart_required':bool(changes) or action=='restore_backup','automatic_restart':False,'verification':'Configuration request completed; reboot/service readiness and physical effects need separate verification.' if action in ['reboot_printer','restart_printer_service'] else 'Allowlisted operation completed'}))
 '''
 
+def resolve_config_path():
+ """Find user configuration only; explicit selections never fall back elsewhere."""
+ explicit=os.environ.get('CURA_ULTITUNER_CONFIG')
+ if explicit:
+  selected=Path(explicit)
+  if not selected.is_absolute() or not selected.is_file():
+   raise RuntimeError('CURA_ULTITUNER_CONFIG must name an existing absolute configuration file')
+  return selected
+ connection=os.environ.get('CURA_MCP_BRIDGE_CONNECTION_PATH')
+ if connection:
+  selected=Path(connection)
+  if not selected.is_absolute():
+   raise RuntimeError('CURA_MCP_BRIDGE_CONNECTION_PATH must be absolute for configuration discovery')
+  candidates=[selected.parent/'ultituner-mcp.json']
+ else:
+  version=os.environ.get('CURA_MCP_CURA_VERSION')
+  if version and not re.fullmatch(r'\d+\.\d+',version):
+   raise RuntimeError('CURA_MCP_CURA_VERSION must be major.minor')
+  versions=[version] if version else ['5.14','5.13']
+  if sys.platform=='win32':
+   root=Path(os.environ.get('APPDATA') or Path.home()/'AppData/Roaming')
+  elif sys.platform=='darwin':
+   root=Path.home()/'Library/Application Support'
+  else:
+   xdg=os.environ.get('XDG_CONFIG_HOME')
+   root=Path(xdg) if xdg and Path(xdg).is_absolute() else Path.home()/'.config'
+  if not root.is_absolute():
+   raise RuntimeError('The platform configuration directory must be absolute')
+  candidates=[root/'cura'/v/'ultituner-mcp.json' for v in versions]
+ for candidate in candidates:
+  if candidate.exists():
+   if not candidate.is_file():raise RuntimeError('UltiTuner configuration path is not a file')
+   return candidate
+ raise RuntimeError('UltiTuner private transport configuration is not installed; set CURA_ULTITUNER_CONFIG or place ultituner-mcp.json in the selected Cura configuration folder')
+
 def main():
  request=json.load(sys.stdin)
- config_path=os.environ.get('CURA_ULTITUNER_CONFIG')
- if not config_path:
-  # Windows-only discovery; elsewhere APPDATA is unset and CURA_ULTITUNER_CONFIG is required.
-  paths=[Path(os.environ['APPDATA'])/'cura'/v/'ultituner-mcp.json' for v in ['5.14','5.13']] if os.environ.get('APPDATA') else []
-  config_path=next((p for p in paths if p.exists()),None)
- if not config_path:raise RuntimeError('UltiTuner private transport configuration is not installed')
- config=json.loads(Path(config_path).read_text(encoding='utf-8-sig'))
+ config=json.loads(resolve_config_path().read_text(encoding='utf-8-sig'))
  if request.get('operation')=='capture_av':
   import datetime,uuid
   seconds=request.get('duration_seconds',10)
