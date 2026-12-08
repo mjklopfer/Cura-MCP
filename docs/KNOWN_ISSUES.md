@@ -31,7 +31,8 @@
   Firmware-specific behavior and many hazardous writes have not been exercised.
 - The URL must be configured locally. No network discovery or automatic host is
   shipped. Printer HTTP may be cleartext; use a trusted LAN and secure local files.
-- Secure Digest credential storage exists on Windows/macOS, not Linux.
+- Secure Digest credential storage on Linux requires libsecret and a running
+  Secret Service; headless hosts without one cannot pair.
 - No automatic stale pairing cleanup or comprehensive reconnect UI is supplied.
 - Camera streams and active diagnostic sampling are intentionally restricted.
 - Cloud/team/registration routes found in shared web code are not exposed as local
@@ -86,3 +87,5 @@ See [cloud workflow](CLOUD_PRINTING.md).
 - Raw kernel camera numbering can change; logical aliases stay identity-bound.
 - Do not add CPUQuota/CPUAccounting on the tested legacy S5 R1 kernel.
 - Manual optional media deployment is separate from MCP/plugin installation.
+
+- TODO (2026-12-07): re-verify live macOS installation, runtime-version reporting, Keychain and all added workflow tools after integration. The test Mac is offline; hosted macOS tests do not satisfy this acceptance item.

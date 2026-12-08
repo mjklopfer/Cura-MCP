@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.1.15
+
+### Workflow review fixes
+
+- **Prevent confirmations from affecting a replacement job.** The proposed pause/resume/abort shortcuts bound approval to the endpoint, payload and printer state, so a replacement job in the same printer state could receive the approved action. Confirmations now also bind the active job UUID and job state. Execution re-reads these values, rejects a changed job, and refuses a named action when no unique job ID is available. Regression tests cover replacement jobs and missing IDs.
+- **Reject false slice success.** The proposed slice wait accepted a stable `Done` state even when an engine failure left no usable G-code, matching the zero-minute failure observed during testing. It now requires an available active-plate toolpath and a finite, positive duration estimate before returning `succeeded:true`. Otherwise it returns `succeeded:false` with diagnostics. A regression test covers `Done` without usable output.
+- Native UFP export gets a bounded 45-second bridge deadline and 50-second client deadline. Live testing produced a valid UFP after the old six-second handler had already returned 504. Other commands retain their existing deadlines; failed exports are never automatically resent.
+- Permit explicitly unauthenticated public reads when a desktop credential store is unavailable, reporting that state; writes and pairing remain blocked. Hosted POSIX HTTP tests use a loopback-only worker without credential-store access.
+- Normalize the macOS temporary-folder alias in UFP tests so canonical staging paths are compared correctly.
+- Isolate workflow printer-action tests from local printer configuration so they can contact only their mock endpoint.
+
+
+- Report the actual Cura version and process at connection and reject unintended runtime versions before Cura commands.
+- Add slice diagnostics, bounded waits, UFP export, screenshots, undo/redo and named print-job actions. Reinstall the plugin and restart Cura.
+
+### Linux support
+
+- Linux desktop support: XDG configuration/data folder discovery for the server
+  and helper scripts, Secret Service pairing storage through libsecret, and a
+  Linux walkthrough and client template.
+- Let a restarted Cura rebind the loopback port on Linux/macOS (no more
+  "address already in use" for a minute after a quick restart).
+- Start the UltiTuner helper with `python3` outside Windows and report a missing
+  private configuration instead of a bare `APPDATA` error.
+
 ## 0.1.14 — November 30, 2026
 
 - Support Cura 5.14 lazy dialog-factory project loading without a summary UI;

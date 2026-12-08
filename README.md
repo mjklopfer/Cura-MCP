@@ -5,7 +5,7 @@ plugin, a dependency-free Node stdio MCP server, guarded printer operations, and
 S5 R1 hardware/protocol research. Independent community project; not affiliated
 with or supported by UltiMaker.
 
-Current MCP server: **0.1.14**. Companion Cura plugin: **0.1.14**.
+Current MCP server: **0.1.15**. Companion Cura plugin: **0.1.15**.
 
 ## Reference configuration
 
@@ -50,13 +50,13 @@ MCP client --stdio--> Node MCP server --loopback token--> Cura plugin --> Cura
 ## Start here
 
 1. Read the [Windows/Mac configuration comparison](docs/PLATFORM_CONFIGURATIONS.md),
-   [macOS guide](docs/MACOS.md), [Windows guide](docs/WINDOWS.md) and [deployment](docs/DEPLOYMENT.md) and install the plugin while Cura is closed.
+   [macOS guide](docs/MACOS.md), [Windows guide](docs/WINDOWS.md), [Linux guide](docs/LINUX.md) and [deployment](docs/DEPLOYMENT.md) and install the plugin while Cura is closed.
 2. Set `CURA_PRINTER_BASE_URL`, the staging folder and connection-file path.
 3. Start `node src/server.mjs` through your MCP client's stdio configuration.
 4. Begin with `cura_status` and `printer_api_catalog`. Writes require exact-action
    authorization and a matching short-lived confirmation token.
 
-See the [44-tool reference](docs/TOOLS.md), [tested versions](docs/TESTED.md),
+See the [50-tool reference](docs/TOOLS.md), [tested versions](docs/TESTED.md),
 [known shortcomings and TODOs](docs/KNOWN_ISSUES.md), and [security/privacy](SECURITY.md).
 These upstream repositories are particularly relevant to extending the bridge
 and investigating the printer hardware:
@@ -89,7 +89,8 @@ implemented MCP tool.
 - Cura **5.14.0** is the live test target for this release. For a 5.13 installation, set `CURA_MCP_CURA_VERSION=5.13` for the installer and MCP runtime. An explicit `CURA_MCP_BRIDGE_CONNECTION_PATH` overrides the runtime default.
 - See [version differences](docs/CURA_VERSION_DIFFERENCES.md) for the 5.13 and 5.14 deployment requirements. The [scene operations](docs/CURA_SCENE_OPERATIONS.md), [configuration and profiles](docs/CURA_CONFIGURATION.md), and [navigation and extensions](docs/CURA_NAVIGATION_AND_EXTENSIONS.md) notes cover the desktop tools and their parameters.
 - Node.js 20+ and Python 3.10+; Cura supplies its own Qt/Python plugin runtime.
-- macOS Keychain or Windows Credential Manager for printer Digest pairing.
+- macOS Keychain, Windows Credential Manager or a Linux Secret Service keyring
+  for printer Digest pairing.
 - A C++11 compiler is needed only for the optional offline controller tests.
 
 From the repository root:
@@ -141,3 +142,7 @@ The full upstream MIT copyright and permission notice is retained in
 [THIRD_PARTY_NOTICES/UltiTuner-LICENSE](THIRD_PARTY_NOTICES/UltiTuner-LICENSE).
 It uses a user-configured, host-key-verifying SSH transport; it does not adopt
 upstream default-password or unknown-host acceptance behavior.
+
+## Runtime version check
+
+Confirm the actual running Cura version and PID when connecting. The default expected version is 5.14; mismatches block Cura commands. See [runtime version checks](docs/CURA_RUNTIME_VERSION.md).

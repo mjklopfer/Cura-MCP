@@ -9,7 +9,7 @@ import uuid
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from .project_io import path_info, plan_save, atomic_project_write
-from . import scene_ops, post_processing, configuration_ops, comparison, cloud_ops, project_load
+from . import scene_ops, post_processing, configuration_ops, comparison, cloud_ops, project_load, diagnostics
 
 from PyQt6.QtCore import QObject, QTimer, QUrl
 
@@ -19,8 +19,14 @@ from UM.Resources import Resources
 
 
 class ExclusiveLoopbackServer(ThreadingHTTPServer):
-    """Prevent competing Windows Cura instances from sharing one bridge port."""
-    allow_reuse_address = False
+    """Prevent competing Cura instances from sharing one bridge port.
+
+    Windows needs SO_EXCLUSIVEADDRUSE and must not set SO_REUSEADDR, which there
+    lets a second process bind the same port. On POSIX SO_REUSEADDR never allows
+    two listeners; it only permits rebinding while old connections linger in
+    TIME_WAIT, without which a quick Cura restart cannot reopen the port.
+    """
+    allow_reuse_address = os.name != 'nt'
 
     def server_bind(self):
         if os.name == 'nt':
@@ -33,12 +39,13 @@ class CuraMcpBridge(QObject, Extension):
 
     PORT = 49621
     CONNECTION_FILE = "cura-mcp-bridge.json"
-    VERSION = "0.1.14"
+    VERSION = "0.1.15"
     COMMANDS = {'load_file', 'inspect', 'get_settings', 'set_settings', 'reset_settings', 'slice', 'export_gcode',
                 'path_info', 'plan_project_save', 'save_project', 'project_save_status',
                 'inspect_extensions', 'navigate', 'inspect_configuration', 'set_configuration',
                 'inspect_estimates', 'inspect_layers', 'snapshot', 'compare_slices',
-                'comparison_status', 'cancel_comparison', 'manage_package', 'activate_extension_menu'} | scene_ops.ACTIONS | post_processing.ACTIONS | cloud_ops.ACTIONS
+                'comparison_status', 'cancel_comparison', 'manage_package', 'activate_extension_menu',
+                'inspect_diagnostics', 'screenshot', 'export_ufp'} | scene_ops.ACTIONS | post_processing.ACTIONS | cloud_ops.ACTIONS
 
     def __init__(self, parent=None):
         QObject.__init__(self, parent)
@@ -83,6 +90,19 @@ class CuraMcpBridge(QObject, Extension):
             pass
         return secrets.token_urlsafe(32)
 
+    @staticmethod
+    def _runtime_identity():
+        """Read immutable runtime identity without constructing Cura app/profile state."""
+        try:
+            from cura.CuraVersion import CuraVersion
+            version = str(CuraVersion)
+        except (ImportError, AttributeError):
+            version = None
+        return {"cura_version": version,
+                "process_id": os.getpid(),
+                "executable_path": sys.executable,
+                "config_directory": Resources.getConfigStoragePath()}
+
     def _start(self):
         if self._started:
             return
@@ -92,6 +112,7 @@ class CuraMcpBridge(QObject, Extension):
                 "schema_version": 1,
                 "ready": True,
                 "bridge_version": self.VERSION,
+                **self._runtime_identity(),
                 "supported_commands": sorted(self.COMMANDS),
                 "confirmed_project_loading": True,
                 "process_id": os.getpid(),
@@ -144,7 +165,7 @@ class CuraMcpBridge(QObject, Extension):
                     command = {'action': command_name, 'payload': payload, 'event': threading.Event(), 'cancelled': False}
                     with bridge._lock:
                         bridge._pending_commands.append(command)
-                    if not command['event'].wait(6):
+                    if not command['event'].wait(bridge._command_timeout(command_name)):
                         with bridge._lock:
                             command['cancelled'] = True
                         self.send_error(504, 'Cura main-thread command timed out; inspect state before retrying')
@@ -171,12 +192,18 @@ class CuraMcpBridge(QObject, Extension):
         thread.start()
         os.makedirs(os.path.dirname(self._connection_path), exist_ok=True)
         with open(self._connection_path, "w", encoding="utf-8") as output:
-            json.dump({"host": "127.0.0.1", "port": self.PORT, "token": self._token}, output)
+            json.dump({"host": "127.0.0.1", "port": self.PORT, "token": self._token,
+                       "bridge_version": self.VERSION, **self._runtime_identity()}, output)
         try:
             os.chmod(self._connection_path, 0o600)
         except OSError:
             pass
         Logger.log("i", "Cura MCP Bridge status endpoint enabled on loopback.")
+
+    @staticmethod
+    def _command_timeout(action):
+        # Native UFP serialization can exceed the ordinary small-command deadline.
+        return 45 if action == 'export_ufp' else 6
 
     def _execute_pending_commands(self):
         """Run queued loopback requests on Cura's main thread, never the HTTP thread."""
@@ -320,12 +347,19 @@ class CuraMcpBridge(QObject, Extension):
             if not buffer.open(QIODevice.OpenModeFlag.WriteOnly) or not image.save(buffer, 'PNG'):
                 raise ValueError('Cura could not encode the build plate snapshot')
             return {'image_png': base64.b64encode(bytes(data)).decode('ascii')}
-        if action in {'inspect_extensions', 'navigate', 'inspect', 'export_gcode'} | post_processing.ACTIONS:
+        if action == 'screenshot':
+            return diagnostics.screenshot(app, payload)
+        if action == 'inspect_diagnostics':
+            from UM.Scene.Iterator.DepthFirstIterator import DepthFirstIterator
+            return diagnostics.inspect(app, stack, list(DepthFirstIterator(app.getController().getScene().getRoot())))
+        if action in {'inspect_extensions', 'navigate', 'inspect', 'export_gcode', 'export_ufp'} | post_processing.ACTIONS:
             from UM.PluginRegistry import PluginRegistry
             registry = PluginRegistry.getInstance()
             active_plugins = registry.getActivePlugins()
             processor = (registry.getPluginObject('PostProcessingPlugin')
                          if 'PostProcessingPlugin' in active_plugins else None)
+        if action == 'export_ufp':
+            return diagnostics.export_ufp(app, processor, payload.get('file_path'))
         if action == 'inspect_extensions':
             controller = app.getController()
             current = controller.getActiveStage()
@@ -342,7 +376,7 @@ class CuraMcpBridge(QObject, Extension):
                     'active_stage': current.getId() if current else None,
                     'tools': sorted(controller.getAllTools()),
                     'navigation': ['prepare', 'preview', 'monitor', 'post_processing', 'marketplace', 'account_sign_in',
-                                   'move', 'scale', 'rotate', 'mirror'],
+                                   'move', 'scale', 'rotate', 'mirror', 'dismiss_messages'],
                     'post_processing': post_processing.inspect(processor, stack) if processor else None}
         if action == 'navigate':
             controller = app.getController()
@@ -350,6 +384,12 @@ class CuraMcpBridge(QObject, Extension):
             stages = {'prepare': 'PrepareStage', 'preview': 'PreviewStage', 'monitor': 'MonitorStage'}
             tools = {'move': 'TranslateTool', 'scale': 'ScaleTool',
                      'rotate': 'RotateTool', 'mirror': 'MirrorTool'}
+            if view == 'dismiss_messages':
+                # Display only: closes the pop-ups that would cover a screenshot.
+                visible = list(app.getVisibleMessages())
+                for message in visible:
+                    message.hide()
+                return {'view': view, 'dismissed': [diagnostics.plain(m.getTitle() or m.getText(), 120) for m in visible]}
             if view == 'post_processing' and processor:
                 processor.showPopup()
             elif view == 'marketplace' and 'Marketplace' in active_plugins:
@@ -371,6 +411,9 @@ class CuraMcpBridge(QObject, Extension):
                     raise ValueError('Cura did not activate the requested toolbar tool')
             else:
                 raise ValueError('Requested Cura view or toolbar tool is unavailable')
+            if payload.get('layer') is not None or payload.get('minimum_layer') is not None:
+                return {'view': view, 'requested': True,
+                        **diagnostics.show_layers(controller, payload.get('layer'), payload.get('minimum_layer'))}
             return {'view': view, 'requested': True}
         if action in post_processing.ACTIONS:
             if not processor:
@@ -440,10 +483,22 @@ class CuraMcpBridge(QObject, Extension):
                 if stack.getProperty(key, 'type') == 'category':
                     raise ValueError('Cannot write a setting category')
             previous = {key: stack.getProperty(key, 'value') for key in values}
+            overrides = {key: stack.userChanges.getProperty(key, 'value') for key in values
+                         if stack.userChanges.getInstance(key) is not None}
             for key, value in values.items():
                 stack.userChanges.setProperty(key, 'value', value)
+            errors, warnings = diagnostics.validate_changes(stack, values)
+            if errors:
+                # Cura would refuse to slice; put back exactly what was there before.
+                for key in values:
+                    if key in overrides:
+                        stack.userChanges.setProperty(key, 'value', overrides[key])
+                    else:
+                        stack.userChanges.removeInstance(key)
+                raise ValueError('Cura rejects these values; nothing was changed: ' + json.dumps(errors, default=str))
             return {'updated': list(values), 'previous_values': previous,
-                    'values': {key: stack.getProperty(key, 'value') for key in values}}
+                    'values': {key: stack.getProperty(key, 'value') for key in values},
+                    'validation_warnings': warnings}
         if action == 'slice':
             app.getBackend().slice()
             return {'requested': True, 'detail': 'Slicing requested; inspect backend state before exporting.'}

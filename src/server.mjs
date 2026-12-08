@@ -16,7 +16,7 @@ import {cloudApiTools, handleCloudApi} from './cloud-api.mjs';
 import {printerMonitorTools, handlePrinterMonitor, monitorMcpResult} from './printer-monitor.mjs';
 import {ultiTunerTools, handleUltiTuner} from './ultituner-api.mjs';
 
-import {connectionPath as CONNECTION_PATH} from "./cura-connection.mjs";
+import {connectionPath as CONNECTION_PATH, curaVersionReport, verifyCuraConnection} from "./cura-connection.mjs";
 import {printerBaseUrl} from "./printer-config.mjs";
 const PRINT_FILE_ROOT = path.resolve(process.env.CURA_MCP_PRINT_FILE_ROOT || path.join(process.cwd(), "print_files"));
 const CONFIRMATION_TTL_MS = 5 * 60_000;
@@ -58,11 +58,12 @@ async function getCuraStatus() {
   if (!payload || payload.schema_version !== 1) {
     throw new Error("Cura bridge returned an unexpected status document.");
   }
-  return payload;
+  return {...payload, version_check: curaVersionReport(payload)};
 }
 
 async function postCuraCommand(command, body) {
   const connection = readConnection();
+  await verifyCuraConnection(connection);
   const response = await fetch(`http://${connection.host}:${connection.port}/v1/commands/${command}`, {
     method: "POST",
     headers: { "X-Cura-Bridge-Token": connection.token, "content-type": "application/json" },
@@ -231,7 +232,7 @@ async function startPrint(args) {
 const tools = [{
   name: "cura_status",
   title: "Cura status",
-  description: "Check whether the local Cura bridge is ready. Printer/profile/extruder/scene fields are placeholders, not live measurements; startup deliberately avoids inspecting Cura configuration. Does not modify Cura or contact a printer.",
+  description: "Report the actual connected Cura version, process, expected-version match and bridge readiness. Printer/profile/extruder/scene fields are placeholders, not live measurements; startup deliberately avoids inspecting Cura configuration. Does not modify Cura or contact a printer.",
   inputSchema: { type: "object", properties: {}, additionalProperties: false },
   annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false }
 }, {
@@ -284,10 +285,12 @@ async function handle(request) {
   }
   if (request.method === "notifications/initialized") return null;
   if (request.method === "initialize") {
+    const connectionMessage = await getCuraStatus().then(s => s.version_check.message).catch(() => "Cura connection not verified yet; call cura_status before workspace actions.");
     return {
+      instructions: connectionMessage,
       protocolVersion: request.params?.protocolVersion || "2025-06-18",
       capabilities: { tools: {} },
-      serverInfo: { name: "cura-mcp-bridge", version: "0.1.14" }
+      serverInfo: { name: "cura-mcp-bridge", version: "0.1.15" }
     };
   }
   if (request.method === "tools/list") return { tools: [...tools, ...printerApiTools, ...curaApiTools, ...cloudApiTools, ...printerMonitorTools, ...ultiTunerTools] };
@@ -312,6 +315,10 @@ async function handle(request) {
       const payload = await handleCuraApi(request.params.name, request.params.arguments || {});
       if (request.params.name === 'cura_snapshot' && payload.image_png) {
         return {content:[{type:'image',mimeType:'image/png',data:payload.image_png}]};
+      }
+      if (request.params.name === 'cura_screenshot' && payload.image_png) {
+        const {image_png, ...metadata} = payload;
+        return {content:[{type:'text',text:JSON.stringify(metadata)},{type:'image',mimeType:'image/png',data:image_png}],structuredContent:metadata};
       }
       return {content:[{type:'text',text:JSON.stringify(payload,null,2)}],structuredContent:payload,isError:!!payload.error};
     }

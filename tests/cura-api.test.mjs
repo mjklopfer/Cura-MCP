@@ -6,9 +6,10 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 
 test('Cura settings, slicing and export requests stay bound to approval and machine',async t=>{
-  let machine='test-s5',scene='original',post='original',configuration='original';const writes=[];
+  let actualVersion='5.14.0';let machine='test-s5',scene='original',post='original',configuration='original';const writes=[];
   const mock=createServer(async(req,res)=>{
     assert.equal(req.headers['x-cura-bridge-token'],'mock-secret');
+    if(req.url==='/v1/status')return res.end(JSON.stringify({schema_version:1,cura_version:actualVersion,process_id:42}));
     let body='';for await(const chunk of req)body+=chunk;
     const payload=JSON.parse(body);res.setHeader('content-type','application/json');
     if(req.url==='/v1/commands/inspect')return res.end(JSON.stringify({machine:{id:machine,name:'Mock S5'},
@@ -99,4 +100,9 @@ test('Cura settings, slicing and export requests stay bound to approval and mach
   await handleCuraApi('cura_operation',{...menu,confirmation_token:menuApproval.confirmation_token});
   assert.deepEqual(writes.at(-1),{url:'/v1/commands/activate_extension_menu',
     payload:{target_id:'demo',menu_item:'Open dialog'}});
+  const versionBound=await handleCuraApi('confirm_cura_operation',{action:'slice'});
+  const beforeVersionChange=writes.length;actualVersion='5.13.0';
+  await assert.rejects(()=>handleCuraApi('cura_operation',{action:'slice',confirmation_token:versionBound.confirmation_token}),/MISMATCH/);
+  assert.equal(writes.length,beforeVersionChange);
+
 });
