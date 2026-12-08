@@ -8,6 +8,7 @@
 - **Reject false slice success.** The proposed slice wait accepted a stable `Done` state even when an engine failure left no usable G-code, matching the zero-minute failure observed during testing. It now requires an available active-plate toolpath and a finite, positive duration estimate before returning `succeeded:true`. Otherwise it returns `succeeded:false` with diagnostics. A regression test covers `Done` without usable output.
 - Native UFP export gets a bounded 45-second bridge deadline and 50-second client deadline. Live testing produced a valid UFP after the old six-second handler had already returned 504. Other commands retain their existing deadlines; failed exports are never automatically resent.
 - Permit explicitly unauthenticated public reads when a desktop credential store is unavailable, reporting that state; writes and pairing remain blocked. Hosted POSIX HTTP tests use a loopback-only worker without credential-store access.
+- Normalize the macOS temporary-folder alias in UFP tests so canonical staging paths are compared correctly.
 - Isolate workflow printer-action tests from local printer configuration so they can contact only their mock endpoint.
 
 

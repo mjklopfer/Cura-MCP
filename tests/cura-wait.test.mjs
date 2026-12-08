@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
-import {mkdtemp,writeFile,mkdir,rm} from 'node:fs/promises';
+import {mkdtemp,writeFile,mkdir,rm,realpath} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 
@@ -62,7 +62,7 @@ test('waiting, diagnostics, screenshots, UFP export and undo use the loopback br
     assert.equal(curaApiTools.find(tool=>tool.name===name).annotations.readOnlyHint,true);
 
   posts.length=0;
-  const target=path.join(staging,'part.ufp');
+  const target=path.join(await realpath(staging),'part.ufp');
   const exportAction={action:'export_ufp',file_path:target};
   const confirmation=await handleCuraApi('confirm_cura_operation',exportAction);
   assert.equal(posts.some(post=>post.url.endsWith('/export_ufp')),false);
