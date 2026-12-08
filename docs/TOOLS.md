@@ -83,7 +83,7 @@ the tool descriptions. A confirmation token alone is not evidence of human conse
 
 - `cura_wait` polls on the client's behalf for at most 120 seconds and returns
   `finished:false` at the timeout. A slice counts as finished only when Cura
-  reports Done twice in a row, because Cura resets a stale Done shortly after a
+  reports Done twice in a row and exposes usable G-code with a finite positive duration estimate. Cura resets a stale Done shortly after a
   change. A slice that cannot run returns `succeeded:false` with diagnostics.
 - `cura_diagnostics` lists error-state settings with the limits Cura validated
   against, objects outside the build area and the messages currently visible.

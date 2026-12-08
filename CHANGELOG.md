@@ -2,6 +2,13 @@
 
 ## 0.1.15
 
+### Workflow review fixes
+
+- **Prevent confirmations from affecting a replacement job.** The proposed pause/resume/abort shortcuts bound approval to the endpoint, payload and printer state, so a replacement job in the same printer state could receive the approved action. Confirmations now also bind the active job UUID and job state. Execution re-reads these values, rejects a changed job, and refuses a named action when no unique job ID is available. Regression tests cover replacement jobs and missing IDs.
+- **Reject false slice success.** The proposed slice wait accepted a stable `Done` state even when an engine failure left no usable G-code, matching the zero-minute failure observed during testing. It now requires an available active-plate toolpath and a finite, positive duration estimate before returning `succeeded:true`. Otherwise it returns `succeeded:false` with diagnostics. A regression test covers `Done` without usable output.
+- Isolate workflow printer-action tests from local printer configuration so they can contact only their mock endpoint.
+
+
 - Report the actual Cura version and process at connection and reject unintended runtime versions before Cura commands.
 - Add slice diagnostics, bounded waits, UFP export, screenshots, undo/redo and named print-job actions. Reinstall the plugin and restart Cura.
 
