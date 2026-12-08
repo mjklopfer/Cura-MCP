@@ -164,7 +164,15 @@ def main():
     elif 'body' in args:
         body = json.dumps(args['body']).encode()
         headers['Content-Type'] = 'application/json'
-    credentials = keychain(host)
+    credential_store_available = True
+    try:
+        credentials = keychain(host)
+    except RuntimeError:
+        # Public reads remain usable without a desktop keyring. Never downgrade a write.
+        if args['method'] != 'GET':
+            raise
+        credentials = None
+        credential_store_available = False
     manager = urllib.request.HTTPPasswordMgrWithDefaultRealm()
     if credentials:
         manager.add_password(None, base, credentials['id'], credentials['key'])
@@ -193,7 +201,8 @@ def main():
             payload = {'pairing_id':payload['id'],'key_stored_in':STORES[sys.platform][0],
                        'next_step':'Approve Cura MCP Bridge on the printer display, then read /auth/verify.'}
         return {'http_status':response.status,'content_type':content_type,'data':payload,
-                'digest_credentials_available':bool(credentials)}
+                'digest_credentials_available':bool(credentials),
+                'credential_store_available':credential_store_available}
 
 
 if __name__ == '__main__':

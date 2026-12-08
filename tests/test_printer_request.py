@@ -1,4 +1,5 @@
-import importlib.util,sys,unittest
+import importlib.util,sys,unittest,io,json
+from unittest.mock import Mock
 from pathlib import Path
 from unittest.mock import patch
 
@@ -23,5 +24,28 @@ class CredentialStoreTest(unittest.TestCase):
         with patch.object(sys,'platform','fixture-os'):
             self.assertIsNone(transport.keychain('printer.invalid'))
             with self.assertRaises(RuntimeError):transport.keychain('printer.invalid',{'id':'dummy','key':'dummy'})
+
+class UnavailableCredentialStoreTest(unittest.TestCase):
+    def test_public_read_is_explicitly_unauthenticated_without_a_store(self):
+        class Response:
+            status=200
+            headers={'Content-Type':'application/json'}
+            def read(self,limit):return b'"idle"'
+            def __enter__(self):return self
+            def __exit__(self,*args):pass
+        opener=Mock();opener.open.return_value=Response()
+        request={'base_url':'http://printer.invalid','path':'/api/v1/printer/status','method':'GET'}
+        with patch.object(sys,'stdin',io.StringIO(json.dumps(request))),patch.object(transport,'keychain',side_effect=RuntimeError('keyring unavailable')),patch.object(transport.urllib.request,'build_opener',return_value=opener):
+            result=transport.main()
+        self.assertEqual(result['http_status'],200)
+        self.assertFalse(result['credential_store_available'])
+        self.assertFalse(result['digest_credentials_available'])
+        self.assertNotIn('Authorization',opener.open.call_args.args[0].headers)
+    def test_writes_and_pairing_fail_before_network_when_store_unavailable(self):
+        for method,path in [('PUT','/api/v1/print_job/state'),('DELETE','/cluster-api/v1/print_jobs/test'),('POST','/api/v1/auth/request')]:
+            request={'base_url':'http://printer.invalid','path':path,'method':method}
+            with patch.object(sys,'stdin',io.StringIO(json.dumps(request))),patch.object(transport,'keychain',side_effect=RuntimeError('keyring unavailable')),patch.object(transport.urllib.request,'build_opener') as network:
+                with self.assertRaisesRegex(RuntimeError,'unavailable'):transport.main()
+                network.assert_not_called()
 
 if __name__=='__main__':unittest.main()

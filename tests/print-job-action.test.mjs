@@ -1,3 +1,4 @@
+import {isolatePrinterWorker} from './helpers/printer-mock-worker.mjs';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import test from 'node:test';
@@ -22,6 +23,7 @@ test('named print-job actions bind to the job, protect the active job and wait w
   const folder=await mkdtemp(path.join(tmpdir(),'job-action-test-'));
   t.after(()=>rm(folder,{recursive:true,force:true}));
   process.env.CURA_MCP_PRINTER_CONFIG_PATH=path.join(folder,'no-real-printer.json');
+  await isolatePrinterWorker(folder);
   process.env.CURA_PRINTER_BASE_URL=`http://127.0.0.1:${mock.address().port}`;
   const {handlePrinterApi,printerApiTools}=await import('../src/printer-api.mjs');
   assert.equal(printerApiTools.find(tool=>tool.name==='print_job_action').annotations.destructiveHint,true);

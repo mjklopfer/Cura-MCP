@@ -1,3 +1,4 @@
+import {isolatePrinterWorker} from './helpers/printer-mock-worker.mjs';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {mkdtemp, mkdir, writeFile, symlink, rm} from 'node:fs/promises';
@@ -27,6 +28,7 @@ test('printer API catalog, real transport, request binding, busy-state guard and
   const folder=await mkdtemp(path.join(tmpdir(),'s5-api-test-'));
   t.after(()=>rm(folder,{recursive:true,force:true}));
   const staged=path.join(folder,'staging');await mkdir(staged);
+  await isolatePrinterWorker(folder);
   process.env.CURA_PRINTER_BASE_URL=`http://127.0.0.1:${mock.address().port}`;
   // Never inherit a developer workstation's hot-reload printer origin file.
   process.env.CURA_MCP_PRINTER_CONFIG_PATH=path.join(folder,'isolated-printer-config.json');
