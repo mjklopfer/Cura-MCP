@@ -5,6 +5,9 @@ by selected files in relevant projects. This is a bounded review, not a claim
 that every source file or branch was examined. Nothing was installed or run on
 Cura or the printer. Only authored descriptions and links are published here.
 
+This page records that historical source review. For current implemented tools
+and acceptance results, see [MCP tools](TOOLS.md) and [tested versions](TESTED.md).
+
 ## Cura Live Scripting: useful reference, not the bridge runtime
 
 [CuraLiveScriptingPlugin](https://github.com/Ultimaker/CuraLiveScriptingPlugin/tree/39ca0089e7c0023343ee0984e13f553b2f158819)
@@ -38,15 +41,18 @@ not resolved by this scripting plugin or these internal methods.
 
 ## Hardware, NFC and boot leads
 
-| Repository / source | What helps | Boundary |
-|---|---|---|
-| [um-kernel sun7i](https://github.com/Ultimaker/um-kernel/tree/master/sun7i) | A20-era boot scripts, initramfs and board device trees; use this branch rather than assuming default i.MX8 code describes R1 | Compare installed scripts and selected DTB before asserting exact wiring or boot behavior |
-| [UMBus drive-enable fix](https://github.com/Ultimaker/um-kernel/commit/3590ec1a02d6bae1dad8d9ba356ece33f11ddcbd) | Explicit UMB drive-enable line and UART flow-control/pin-mux interaction; patch holds the line high | This patch is for i.MX8MM / Ultimainboard 5, not A20 S5 R1. It does not identify the R1 pad, pinout or electrical standard |
-| [oib_testbench](https://github.com/Ultimaker/oib_testbench/tree/a813139284392f247f8f5d6a8cb050444a7780cb) | Older 2005-F interface-board GPIO/loopback map and a comment identifying a level translator on PC23 | Factory fixture actively drives GPIO and ADC registers. Not a passive tool or verified S5 R1 wiring map; do not run on an assembled printer |
-| [nfc_test](https://github.com/Ultimaker/nfc_test/tree/560deb709b0241b5e267116a1a69463a5ab47bd2) | Configures `pn532_i2c:/dev/i2c-2`, showing an older direct-Linux NFC test path | Separate from Material Station NFC over UMB. Scripts install persistent tests and change lighting; none were run. Do not adopt old authentication examples |
-| [m2m_certificates](https://github.com/Ultimaker/m2m_certificates/tree/8137ad12f508c80d22c5e97dd6916b70a51a48ab) | NFC NDEF M2M certificate parser/generator and ASN.1 definition | Certificate representation is not the complete spool material/usage schema, nor proof of an accessory authentication requirement |
-| [UltimakerMarlin S-line](https://github.com/Ultimaker/UltimakerMarlin/tree/S-line) | Existing motion-controller interfaces and print-core EEPROM handlers | Upstream source is not proof of installed binary equivalence; preserve the stock MCU/replacement-controller distinction |
-| [ulticontroller_interface_tester](https://github.com/Ultimaker/ulticontroller_interface_tester/tree/000d59e5b74ce246c9af3d3e747e9a583065d3c5) and [framebuffer-vncserver](https://github.com/Ultimaker/framebuffer-vncserver/tree/07401a8ef43325e288d3f8e5cb60bc4e9ace2d8e) | Touch/framebuffer diagnostics and remote display/input implementation references | Not demonstrated S5 live-UI capture: framebuffer may be stale. No test service or VNC listener was installed |
+The last two columns separate platform/usage constraints from missing evidence.
+Reading a source file does not establish that it matches the installed printer.
+
+| Repository / source | Observed in the source | Scope / usage constraints | Validation still needed |
+|---|---|---|---|
+| [um-kernel sun7i](https://github.com/Ultimaker/um-kernel/tree/master/sun7i) | A20-era boot scripts, initramfs and board device trees | A20/sun7i sources are the relevant starting point for R1; default i.MX8 sources describe a different platform | Match the installed scripts and selected DTB before asserting exact R1 wiring or boot behavior |
+| [UMBus drive-enable fix](https://github.com/Ultimaker/um-kernel/commit/3590ec1a02d6bae1dad8d9ba356ece33f11ddcbd) | UMB drive-enable line interacts with UART flow-control/pin-mux; patch holds the line high | Patch targets i.MX8MM / Ultimainboard 5 | R1 pad, connector pinout and electrical standard remain unidentified by this patch |
+| [oib_testbench](https://github.com/Ultimaker/oib_testbench/tree/a813139284392f247f8f5d6a8cb050444a7780cb) | Older 2005-F GPIO/loopback map; comment identifies a level translator on PC23 | Active factory fixture drives GPIO and ADC registers; do not run it on an assembled printer as a passive inspection tool | Applicability of this older board map to S5 R1 is unverified |
+| [nfc_test](https://github.com/Ultimaker/nfc_test/tree/560deb709b0241b5e267116a1a69463a5ab47bd2) | Uses `pn532_i2c:/dev/i2c-2` for direct-Linux NFC | Separate from Material Station NFC over UMB; scripts install persistent tests and change lighting; old authentication examples should not be adopted | Scripts were not run; this review does not establish current S5 R1 compatibility |
+| [m2m_certificates](https://github.com/Ultimaker/m2m_certificates/tree/8137ad12f508c80d22c5e97dd6916b70a51a48ab) | NFC NDEF M2M certificate parser/generator and ASN.1 definition | Describes certificate representation, not the complete spool material/usage schema | Full spool schema and any accessory-authentication requirement remain unestablished |
+| [UltimakerMarlin S-line](https://github.com/Ultimaker/UltimakerMarlin/tree/S-line) | Motion-controller interfaces and print-core EEPROM handlers | Describes the stock controller source; keep replacement-controller designs distinct | Equivalence to the installed binary has not been verified |
+| [ulticontroller_interface_tester](https://github.com/Ultimaker/ulticontroller_interface_tester/tree/000d59e5b74ce246c9af3d3e747e9a583065d3c5) and [framebuffer-vncserver](https://github.com/Ultimaker/framebuffer-vncserver/tree/07401a8ef43325e288d3f8e5cb60bc4e9ace2d8e) | Touch/framebuffer diagnostics and remote display/input implementation references | A framebuffer can contain a stale boot image | This review did not demonstrate S5 live-UI capture or install these test services/listeners |
 
 Other candidates for targeted follow-up are `fdm_materials`, `libnfc`, `nfcpy`,
 `Ultimaker3` hardware, and platform-specific `linux` branches. Their names alone
@@ -56,11 +62,23 @@ established by this review.
 
 ### Provisioning and the earlier microSD question
 
-The inspected `sun7i/scripts/bootscript.cmd` reads article/revision bytes from
-U-Boot I2C device 0x51, offsets 0..7, reconstructs two values and selects device
-trees. This is a partial boot-consumer description, not a validated writable
-factory provisioning schema or a decoded offset map for the separate full Linux
-EEPROM dump.
+The inspected `sun7i/scripts/bootscript.cmd` selects U-Boot I2C bus 1 and reads
+eight bytes from I2C device address `0x51`. The byte offsets are **0 through 7,
+inclusive**; `0..7` is a range of eight byte positions, not bit numbers or eight
+I2C device addresses.
+
+| Value consumed by the script | Byte offsets supplied to `i2c read` | Byte count |
+|---|---|---|
+| Article number | 0, 1, 2, 3 | 4 |
+| Article revision | 4, 5, 6, 7 | 4 |
+
+The script reads each byte separately and reverses its placement in RAM before
+`setexpr.l` loads the two 32-bit values. It then uses those values to select
+device trees. These offsets describe accesses at the selected U-Boot address;
+they have not been mapped to absolute offsets in the separate full Linux EEPROM
+dump. U-Boot bus numbering also must not be assumed to match Linux bus numbering.
+This establishes how that script consumes the fields, not a complete factory
+provisioning format or permission to write those bytes.
 
 The inspected `sun7i/initramfs/init.sh` scans MMC partitions for an exact update
 filename `um-update.swu` and recognizes a `recovery_data` partition label for

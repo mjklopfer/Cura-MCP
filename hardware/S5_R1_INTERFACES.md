@@ -42,17 +42,21 @@ Do not open a second master on a UART owned by a running service.
 
 ## Serial and peripheral mapping
 
-| Device | Observed configuration/use | Boundary |
-|---|---|---|
-| /dev/ttyS2 | AVR operational Marlin link, 250000 baud, 8N1 | Model configuration overrides matter; bootloader traffic is a different protocol |
-| /dev/ttyS1 | UMB accessory link, 115200 baud, 8E1 | Serial framing does not establish RS-232/RS-485/TTL voltage or pinout |
-| /dev/ttyS0 | Linux/U-Boot console, boot arguments use 115200 baud | Physical header position/electricals not confirmed |
-| /dev/i2c-2 | Linux NFC reader configuration | No active bus scan is needed to describe the configured role |
-| /sys/bus/i2c/devices/1-0050/eeprom | at24/24c16, 2048-byte EEPROM interface | Field layout and device-specific contents excluded |
-| /dev/video0 | UVC camera | Hardware product class only; no device IDs/images included |
-| /dev/dri/card0, /dev/fb0 | Display/framebuffer | A framebuffer read can be a stale boot image rather than the current UI |
-| /dev/input/event* | Touchscreen, display remote input, power key and camera controls | Event numbering can change |
-| /dev/snd/pcmC0D0p | Allwinner analog codec PCM playback | Existence does not prove audible speaker routing |
+The constraints column explains how to interpret a mapping; the final column
+states what that observation does not yet verify. Device-specific contents and
+identifiers are excluded from this public document.
+
+| Device | Observed configuration/use | Interpretation / constraints | Validation still needed |
+|---|---|---|---|
+| /dev/ttyS2 | AVR operational Marlin link, 250000 baud, 8N1 | Model configuration overrides can change the mapping; bootloader traffic uses a different protocol | Check the target model's effective configuration before using the link |
+| /dev/ttyS1 | UMB accessory link, 115200 baud, 8E1 | Baud/parity describe serial framing only | RS-232/RS-485/TTL signaling, voltage and connector pinout are not established |
+| /dev/ttyS0 | Linux/U-Boot console; boot arguments use 115200 baud | Software console selection does not identify a physical connector | Header position and electrical characteristics are unconfirmed |
+| /dev/i2c-2 | Linux NFC reader configuration | The configured role can be described without an active bus scan | Configuration alone does not verify the attached reader or its wiring |
+| /sys/bus/i2c/devices/1-0050/eeprom | at24/24c16, 2048-byte EEPROM interface | Linux driver view of the EEPROM; separate from offsets used at a U-Boot device address | Complete field layout and correspondence to U-Boot address `0x51` have not been verified |
+| /dev/video0 | UVC camera | Video-node numbering can change; the name alone is not a persistent camera identity | Identify the actual camera separately; see the [multi-camera field notes](../docs/field-notes/S5_R1_USB_CAMERAS.md) |
+| /dev/dri/card0, /dev/fb0 | Display/framebuffer | A framebuffer read can contain a stale boot image | Confirm that the chosen capture path shows the current UI |
+| /dev/input/event* | Touchscreen, display remote input, power key and camera controls | Event numbers are not stable device identities | Reconfirm the device-to-event mapping on the target |
+| /dev/snd/pcmC0D0p | Allwinner analog codec PCM playback | A playback node describes a software audio path | Audible speaker routing is unverified |
 
 Hardware SPI was driver-bound without a general-purpose spidev node. No exported
 Linux PWM channel was observed; that does not establish that the SoC lacks PWM.

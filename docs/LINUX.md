@@ -61,9 +61,28 @@ desktop session has. A locked keyring prompts for its password. On a headless
 host without a Secret Service, pairing fails closed; unpaired reads still work.
 There is no plaintext fallback.
 
+## Optional UltiTuner configuration
+
+The optional SSH-backed UltiTuner controls work through a private transport
+configuration. Set `CURA_ULTITUNER_CONFIG` to its **absolute filename** in the
+MCP server's existing environment configuration, for example:
+
+```json
+"CURA_ULTITUNER_CONFIG": "/absolute/path/to/private/ultituner-mcp.json"
+```
+
+The helper's legacy automatic lookup only searches `APPDATA/cura/5.14` and
+`APPDATA/cura/5.13`. Linux XDG and macOS configuration-folder discovery have not
+been implemented for this optional helper. This is a discovery-code limitation,
+not a Linux restriction on UltiTuner or SSH. The explicit variable works across
+platforms and takes precedence over automatic lookup. Do not assume that setting
+it also creates the file or configures a working SSH transport.
+
+Core Cura control and the printer's regular HTTP API do not need this variable.
+See [extended control setup](ULTITUNER_AND_AUDIO.md#dependencies-and-private-configuration)
+for the file format and pinned-host-key transport requirements.
+
 ## Limits
 
-- The UltiTuner-derived tools need `CURA_ULTITUNER_CONFIG`; the Windows-only
-  automatic discovery of that file does not apply.
 - Project saves and STL/profile exports use hard links for atomic creation, so
   the destination file system must support them (not FAT/exFAT media).
