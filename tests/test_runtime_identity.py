@@ -17,3 +17,16 @@ class RuntimeIdentityTest(unittest.TestCase):
         finally:
             if old is None:sys.modules.pop('cura.CuraVersion',None)
             else:sys.modules['cura.CuraVersion']=old
+
+class CommandDeadlineTest(unittest.TestCase):
+    def test_only_native_ufp_export_gets_a_longer_bounded_deadline(self):
+        source = (Path(__file__).resolve().parents[1] / "cura_plugin/CuraMcpBridge/CuraMcpBridge.py").read_text()
+        tree = ast.parse(source)
+        cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "CuraMcpBridge")
+        fn = next(n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name == "_command_timeout")
+        fn.decorator_list = []
+        namespace = {}
+        exec(compile(ast.Module(body=[fn], type_ignores=[]), "timeout", "exec"), namespace)
+        self.assertEqual(namespace["_command_timeout"]("export_ufp"), 45)
+        for action in ("slice", "inspect", "set_settings", "save_project"):
+            self.assertEqual(namespace["_command_timeout"](action), 6)

@@ -86,3 +86,5 @@ See [cloud workflow](CLOUD_PRINTING.md).
 - Raw kernel camera numbering can change; logical aliases stay identity-bound.
 - Do not add CPUQuota/CPUAccounting on the tested legacy S5 R1 kernel.
 - Manual optional media deployment is separate from MCP/plugin installation.
+
+- TODO (2026-12-07): re-verify live macOS installation, runtime-version reporting, Keychain and all added workflow tools after integration. The test Mac is offline; hosted macOS tests do not satisfy this acceptance item.

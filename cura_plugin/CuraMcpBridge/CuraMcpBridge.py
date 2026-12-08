@@ -159,7 +159,7 @@ class CuraMcpBridge(QObject, Extension):
                     command = {'action': command_name, 'payload': payload, 'event': threading.Event(), 'cancelled': False}
                     with bridge._lock:
                         bridge._pending_commands.append(command)
-                    if not command['event'].wait(6):
+                    if not command['event'].wait(bridge._command_timeout(command_name)):
                         with bridge._lock:
                             command['cancelled'] = True
                         self.send_error(504, 'Cura main-thread command timed out; inspect state before retrying')
@@ -193,6 +193,11 @@ class CuraMcpBridge(QObject, Extension):
         except OSError:
             pass
         Logger.log("i", "Cura MCP Bridge status endpoint enabled on loopback.")
+
+    @staticmethod
+    def _command_timeout(action):
+        # Native UFP serialization can exceed the ordinary small-command deadline.
+        return 45 if action == 'export_ufp' else 6
 
     def _execute_pending_commands(self):
         """Run queued loopback requests on Cura's main thread, never the HTTP thread."""

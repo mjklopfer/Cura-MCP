@@ -192,7 +192,7 @@ async function command(name,body){
   if(c.host!=='127.0.0.1' || !Number.isInteger(c.port) || !c.token)throw new Error('Invalid loopback connection');
   await verifyCuraConnection(c);
   const response=await fetch(`http://${c.host}:${c.port}/v1/commands/${name}`,{method:'POST',
-    headers:{'X-Cura-Bridge-Token':c.token,'content-type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(8000)});
+    headers:{'X-Cura-Bridge-Token':c.token,'content-type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(name==='export_ufp'?50000:8000)});
   const result=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(response.status===404
     ?`Installed Cura plugin does not implement ${name}; deploy the matching plugin to the running Cura version and restart Cura. Do not use screen automation as a substitute.`
