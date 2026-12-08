@@ -13,8 +13,7 @@
 - Report the actual Cura version and process at connection and reject unintended runtime versions before Cura commands.
 - Add slice diagnostics, bounded waits, UFP export, screenshots, undo/redo and named print-job actions. Reinstall the plugin and restart Cura.
 
-=======
-## Unreleased
+### Linux support
 
 - Linux desktop support: XDG configuration/data folder discovery for the server
   and helper scripts, Secret Service pairing storage through libsecret, and a
