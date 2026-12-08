@@ -238,9 +238,15 @@ export async function waitForCura(args,{interval=1000,settle=1500}={}){
         return done(true,{...last,succeeded:false,diagnostics:await command('inspect_diagnostics',{})});
       if(slice.backend_state==='Done'){
         // Cura resets a stale Done shortly after a change; accept it only if it holds.
-        await sleep(settle);
+        await sleep(Math.min(settle,Math.max(0,deadline-Date.now())));
         const again=(await bridgeStatus()).slice??{};last={slice:again};
-        if(again.backend_state==='Done')return done(true,{...last,succeeded:true});
+        if(again.backend_state==='Done'){
+          const estimates=await command('inspect_estimates',{});
+          if(estimates.available && Number.isFinite(estimates.duration_seconds) && estimates.duration_seconds>0)
+            return done(true,{...last,succeeded:true,estimates});
+          return done(true,{...last,succeeded:false,detail:'Backend reports Done but no usable sliced toolpath/estimate is available.',
+            diagnostics:await command('inspect_diagnostics',{})});
+        }
         continue;
       }
     }

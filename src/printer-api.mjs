@@ -139,13 +139,15 @@ async function handlePrintJobAction(name,args) {
     job=active.data;
     request={api:'printer',endpoint:'/print_job/state',method:'PUT',body:{target:jobActions[action]}};
   }
+  if(!job.uuid || typeof job.uuid!=='string')throw new Error('Cannot identify the job uniquely; refusing named action');
+  const binding={action,job_uuid:job.uuid,job_state:job.state??job.status??null};
   const described={action,job:{name:job.name??null,uuid:job.uuid??null,state:job.state??job.status??null}};
   if(name==='confirm_print_job_action')
-    return {...described,...await handlePrinterApi('confirm_printer_api_write',request,{allowBusy:queue})};
-  return {...described,...await handlePrinterApi('printer_api_write',{...request,confirmation_token:token},{allowBusy:queue})};
+    return {...described,...await handlePrinterApi('confirm_printer_api_write',request,{allowBusy:queue,binding})};
+  return {...described,...await handlePrinterApi('printer_api_write',{...request,confirmation_token:token},{allowBusy:queue,binding})};
 }
 
-export async function handlePrinterApi(name,args,{allowBusy=false}={}) {
+export async function handlePrinterApi(name,args,{allowBusy=false,binding=null}={}) {
   if(name==='confirm_print_job_action'||name==='print_job_action')return handlePrintJobAction(name,args);
   if(name==='printer_api_catalog') {
     if(args.endpoint) {
@@ -165,7 +167,7 @@ export async function handlePrinterApi(name,args,{allowBusy=false}={}) {
   }
   const current=await state();
   if(current!=='idle' && !allowBusy && !busyAllowed(request))throw new Error('Printer is busy; motion/configuration/upload writes are blocked. Pause/resume/abort require exact action confirmation.');
-  const fingerprint=canonical(request);
+  const fingerprint=canonical({request,binding});
   if(name==='confirm_printer_api_write') {
     const token=crypto.randomUUID();
     confirmations.set(token,{fingerprint,state:current,expires:Date.now()+300000});

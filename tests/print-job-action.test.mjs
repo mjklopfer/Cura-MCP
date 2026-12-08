@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import test from 'node:test';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
 
 test('named print-job actions bind to the job, protect the active job and wait without writing',async t=>{
   let printerState='printing',active={state:'printing',name:'bracket',uuid:'active-1'};
@@ -16,6 +19,9 @@ test('named print-job actions bind to the job, protect the active job and wait w
     res.statusCode=404;res.end('{}');
   });
   await new Promise(resolve=>mock.listen(0,'127.0.0.1',resolve));t.after(()=>mock.close());
+  const folder=await mkdtemp(path.join(tmpdir(),'job-action-test-'));
+  t.after(()=>rm(folder,{recursive:true,force:true}));
+  process.env.CURA_MCP_PRINTER_CONFIG_PATH=path.join(folder,'no-real-printer.json');
   process.env.CURA_PRINTER_BASE_URL=`http://127.0.0.1:${mock.address().port}`;
   const {handlePrinterApi,printerApiTools}=await import('../src/printer-api.mjs');
   assert.equal(printerApiTools.find(tool=>tool.name==='print_job_action').annotations.destructiveHint,true);
@@ -30,6 +36,15 @@ test('named print-job actions bind to the job, protect the active job and wait w
   const resume=await handlePrinterApi('confirm_print_job_action',{action:'resume'});
   await assert.rejects(()=>handlePrinterApi('print_job_action',{action:'abort',confirmation_token:resume.confirmation_token}),/Confirmation/);
   assert.equal(writes.length,1);
+
+  // Same printer state must not authorize a different active job.
+  const oldJob=await handlePrinterApi('confirm_print_job_action',{action:'abort'});
+  active={...active,uuid:'replacement-job'};
+  await assert.rejects(()=>handlePrinterApi('print_job_action',{action:'abort',confirmation_token:oldJob.confirmation_token}),/Confirmation/);
+  assert.equal(writes.length,1);
+  active={...active,uuid:null};
+  await assert.rejects(()=>handlePrinterApi('confirm_print_job_action',{action:'pause'}),/identify/);
+  active={...active,uuid:'active-1'};
 
   // Queue changes are allowed while another job prints, but never on the printing job.
   await assert.rejects(()=>handlePrinterApi('confirm_print_job_action',{action:'delete_queued',job_uuid:'active-1'}),/not waiting/);

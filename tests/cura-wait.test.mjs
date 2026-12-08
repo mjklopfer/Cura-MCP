@@ -6,16 +6,17 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 
 test('waiting, diagnostics, screenshots, UFP export and undo use the loopback bridge',async t=>{
-  let states=[],loads=[],save={status:'running'};const posts=[];
+  let states=[],loads=[],save={status:'running'},usable=true;const posts=[];
   const mock=createServer(async(req,res)=>{
     assert.equal(req.headers['x-cura-bridge-token'],'mock-secret');
     res.setHeader('content-type','application/json');
     if(req.method==='GET'&&req.url==='/v1/status')
-      return res.end(JSON.stringify({schema_version:1,slice:{backend_state:states.length>1?states.shift():states[0]},project_loads:loads}));
+      return res.end(JSON.stringify({schema_version:1,cura_version:'5.14.0',slice:{backend_state:states.length>1?states.shift():states[0]},project_loads:loads}));
     let body='';for await(const chunk of req)body+=chunk;
     const payload=JSON.parse(body);posts.push({url:req.url,payload});
     if(req.url==='/v1/commands/inspect')return res.end(JSON.stringify({machine:{id:'test-s5'},scene_revision:'scene-1',
       post_processing_revision:'post-1',scene_nodes:[]}));
+    if(req.url==='/v1/commands/inspect_estimates')return res.end(JSON.stringify({available:usable,duration_seconds:usable?10:0}));
     if(req.url==='/v1/commands/inspect_diagnostics')return res.end(JSON.stringify({can_slice:false,setting_errors:[{key:'layer_height'}]}));
     if(req.url==='/v1/commands/project_save_status')return res.end(JSON.stringify(save));
     if(req.url==='/v1/commands/screenshot')return res.end(JSON.stringify({image_png:'AAAA',width:payload.max_width}));
@@ -34,6 +35,10 @@ test('waiting, diagnostics, screenshots, UFP export and undo use the loopback br
   states=['Done','Processing','Processing','Done'];
   let result=await waitForCura({operation:'slice',timeout_seconds:5},fast);
   assert.deepEqual([result.finished,result.succeeded,result.slice.backend_state],[true,true,'Done']);
+  usable=false;states=['Done'];
+  result=await waitForCura({operation:'slice'},fast);
+  assert.equal(result.succeeded,false);assert.match(result.detail,/no usable/);
+  usable=true;
   states=['Disabled'];
   result=await waitForCura({operation:'slice'},fast);
   assert.deepEqual([result.finished,result.succeeded,result.diagnostics.setting_errors[0].key],[true,false,'layer_height']);
