@@ -33,7 +33,7 @@ class CuraMcpBridge(QObject, Extension):
 
     PORT = 49621
     CONNECTION_FILE = "cura-mcp-bridge.json"
-    VERSION = "0.1.14"
+    VERSION = "0.1.15"
     COMMANDS = {'load_file', 'inspect', 'get_settings', 'set_settings', 'reset_settings', 'slice', 'export_gcode',
                 'path_info', 'plan_project_save', 'save_project', 'project_save_status',
                 'inspect_extensions', 'navigate', 'inspect_configuration', 'set_configuration',
@@ -83,6 +83,19 @@ class CuraMcpBridge(QObject, Extension):
             pass
         return secrets.token_urlsafe(32)
 
+    @staticmethod
+    def _runtime_identity():
+        """Read immutable runtime identity without constructing Cura app/profile state."""
+        try:
+            from cura.CuraVersion import CuraVersion
+            version = str(CuraVersion)
+        except (ImportError, AttributeError):
+            version = None
+        return {"cura_version": version,
+                "process_id": os.getpid(),
+                "executable_path": sys.executable,
+                "config_directory": Resources.getConfigStoragePath()}
+
     def _start(self):
         if self._started:
             return
@@ -92,6 +105,7 @@ class CuraMcpBridge(QObject, Extension):
                 "schema_version": 1,
                 "ready": True,
                 "bridge_version": self.VERSION,
+                **self._runtime_identity(),
                 "supported_commands": sorted(self.COMMANDS),
                 "confirmed_project_loading": True,
                 "process_id": os.getpid(),
@@ -171,7 +185,8 @@ class CuraMcpBridge(QObject, Extension):
         thread.start()
         os.makedirs(os.path.dirname(self._connection_path), exist_ok=True)
         with open(self._connection_path, "w", encoding="utf-8") as output:
-            json.dump({"host": "127.0.0.1", "port": self.PORT, "token": self._token}, output)
+            json.dump({"host": "127.0.0.1", "port": self.PORT, "token": self._token,
+                       "bridge_version": self.VERSION, **self._runtime_identity()}, output)
         try:
             os.chmod(self._connection_path, 0o600)
         except OSError:

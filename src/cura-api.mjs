@@ -3,7 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 const pending=new Map();
 const root=path.resolve(process.env.CURA_MCP_PRINT_FILE_ROOT||path.join(process.cwd(),'print_files'));
-import {connectionPath} from './cura-connection.mjs';
+import {connectionPath, verifyCuraConnection} from './cura-connection.mjs';
 const transforms=['move_objects','rotate_objects','scale_objects','mirror_objects'];
 const sceneTargets=['center_objects','merge_objects','assign_extruder','select_objects','group_objects',
   'ungroup_objects','delete_objects','duplicate_objects','set_model_settings','reset_model_settings',
@@ -179,6 +179,7 @@ function normalized(args){
 async function command(name,body){
   const c=JSON.parse(fs.readFileSync(connectionPath,'utf8'));
   if(c.host!=='127.0.0.1' || !Number.isInteger(c.port) || !c.token)throw new Error('Invalid loopback connection');
+  await verifyCuraConnection(c);
   const response=await fetch(`http://${c.host}:${c.port}/v1/commands/${name}`,{method:'POST',
     headers:{'X-Cura-Bridge-Token':c.token,'content-type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(8000)});
   const result=await response.json().catch(()=>({}));

@@ -9,6 +9,7 @@ test('project Save/Save As bind exact destination and disk version; status/path 
   const folder=await mkdtemp(path.join(tmpdir(),'cura-save-test-'));t.after(()=>rm(folder,{recursive:true,force:true}));
   let current=path.join(folder,'current.3mf'),hash='original-disk-hash';const writes=[];
   const mock=createServer(async(req,res)=>{
+    if(req.url==='/v1/status')return res.end(JSON.stringify({schema_version:1,cura_version:'5.14.0',process_id:42}));
     let body='';for await(const chunk of req)body+=chunk;
     const args=JSON.parse(body);res.setHeader('content-type','application/json');
     if(req.url.endsWith('/inspect'))return res.end(JSON.stringify({machine:{id:'s5'}}));

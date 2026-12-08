@@ -9,6 +9,7 @@ test('cloud tools bind explicit target and one-use confirmation, return async op
   const temp=fs.mkdtempSync(path.join(os.tmpdir(),'cura-cloud-'));
   const calls=[];
   const mock=http.createServer(async(req,res)=>{
+    if(req.url==='/v1/status')return res.end(JSON.stringify({schema_version:1,cura_version:'5.14.0',process_id:42}));
     let text='';for await(const c of req)text+=c;
     const body=JSON.parse(text);calls.push({url:req.url,body});
     res.setHeader('content-type','application/json');

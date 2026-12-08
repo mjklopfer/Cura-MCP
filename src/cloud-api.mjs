@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import crypto from 'node:crypto';
-import {connectionPath} from './cura-connection.mjs';
+import {connectionPath, verifyCuraConnection} from './cura-connection.mjs';
 
 const pending=new Map();
 function tool(name,description,properties,required,readOnlyHint){return {name,description,
@@ -23,6 +23,7 @@ export const cloudApiTools=[
 async function command(name,body){
   const c=JSON.parse(fs.readFileSync(connectionPath,'utf8'));
   if(c.host!=='127.0.0.1'||!Number.isInteger(c.port)||!c.token)throw Error('Invalid loopback connection');
+  await verifyCuraConnection(c);
   const r=await fetch(`http://${c.host}:${c.port}/v1/commands/${name}`,{method:'POST',
     headers:{'X-Cura-Bridge-Token':c.token,'content-type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(8000)});
   const data=await r.json().catch(()=>({}));

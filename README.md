@@ -141,3 +141,7 @@ The full upstream MIT copyright and permission notice is retained in
 [THIRD_PARTY_NOTICES/UltiTuner-LICENSE](THIRD_PARTY_NOTICES/UltiTuner-LICENSE).
 It uses a user-configured, host-key-verifying SSH transport; it does not adopt
 upstream default-password or unknown-host acceptance behavior.
+
+## Runtime version check
+
+Confirm the actual running Cura version and PID when connecting. The default expected version is 5.14; mismatches block Cura commands. See [runtime version checks](docs/CURA_RUNTIME_VERSION.md).

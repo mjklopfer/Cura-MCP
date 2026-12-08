@@ -35,7 +35,7 @@ test("lists status tools and protects local printer writes with a one-use confir
     response.setHeader("content-type", "application/json");
     if (request.url === "/v1/status") {
       assert.equal(request.headers["x-cura-bridge-token"], token);
-      response.end(JSON.stringify({ schema_version: 1, ready: true, cura_version: "5.13.0", build_plate_object_count: 2 }));
+      response.end(JSON.stringify({ schema_version: 1, ready: true, cura_version: "5.14.0", build_plate_object_count: 2 }));
       return;
     }
     if (request.url === "/v1/commands/load_file" && request.method === "POST") {
@@ -83,6 +83,7 @@ test("lists status tools and protects local printer writes with a one-use confir
   t.after(() => child.kill());
   const initialize = await requestProcess(child, { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } });
   assert.equal(initialize.result.serverInfo.name, "cura-mcp-bridge");
+  assert.match(initialize.result.instructions, /Cura 5\.14\.0/);
   const listed = await requestProcess(child, { jsonrpc: "2.0", id: 2, method: "tools/list" });
   assert.deepEqual(listed.result.tools.map((tool) => tool.name), ["cura_status", "printer_status", "preflight_print_action", "create_print_confirmation", "upload_gcode", "start_print", "create_cura_confirmation", "load_cura_file", "printer_api_catalog", "printer_api_read", "confirm_printer_api_write", "printer_api_write", "cura_comparison_status", "cura_comparison_cancel", "cura_layers", "cura_estimates", "cura_snapshot", "cura_configuration", "cura_extensions", "cura_navigate", "cura_inspect", "cura_settings", "confirm_cura_operation", "cura_operation", "cura_project_save_status", "cura_path_info", "cura_cloud_connections", "confirm_cura_cloud_connection", "cura_cloud_connect", "cura_cloud_devices", "confirm_cura_cloud_print", "cura_cloud_print", "cura_cloud_print_status", "printer_print_status", "printer_camera_snapshot", "printer_camera_inventory", "printer_camera_snapshots", "ultituner_catalog", "ultituner_inspect", "confirm_ultituner_operation", "ultituner_operation", "printer_microphone_status", "printer_audio_capture", "printer_av_capture"]);
   const called = await requestProcess(child, { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "cura_status", arguments: {} } });

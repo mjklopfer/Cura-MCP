@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.15
+
+- Report the actual Cura version and process at connection and reject unintended runtime versions before Cura commands.
+
 ## 0.1.14 — November 30, 2026
 
 - Support Cura 5.14 lazy dialog-factory project loading without a summary UI;
