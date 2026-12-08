@@ -1,7 +1,8 @@
+import {realpathSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
-import {mkdtemp,writeFile,mkdir,rm,realpath} from 'node:fs/promises';
+import {mkdtemp,writeFile,mkdir,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 
@@ -62,12 +63,12 @@ test('waiting, diagnostics, screenshots, UFP export and undo use the loopback br
     assert.equal(curaApiTools.find(tool=>tool.name===name).annotations.readOnlyHint,true);
 
   posts.length=0;
-  const target=path.join(await realpath(staging),'part.ufp');
+  const target=path.join(staging,'part.ufp');
   const exportAction={action:'export_ufp',file_path:target};
   const confirmation=await handleCuraApi('confirm_cura_operation',exportAction);
   assert.equal(posts.some(post=>post.url.endsWith('/export_ufp')),false);
   await handleCuraApi('cura_operation',{...exportAction,confirmation_token:confirmation.confirmation_token});
-  assert.equal(posts.find(post=>post.url.endsWith('/export_ufp')).payload.file_path,target);
+  assert.equal(posts.find(post=>post.url.endsWith('/export_ufp')).payload.file_path,path.join(realpathSync(staging),'part.ufp'));
   await assert.rejects(()=>handleCuraApi('confirm_cura_operation',{action:'export_ufp',file_path:path.join(folder,'outside.ufp')}),/staging/);
   await assert.rejects(()=>handleCuraApi('confirm_cura_operation',{action:'export_ufp',file_path:path.join(staging,'part.gcode')}),/\.ufp/);
   await assert.rejects(()=>handleCuraApi('confirm_cura_operation',{action:'export_ufp',file_path:target,build_plate:1}),/only file_path/);
