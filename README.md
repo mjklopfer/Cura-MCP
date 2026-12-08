@@ -5,7 +5,7 @@ plugin, a dependency-free Node stdio MCP server, guarded printer operations, and
 S5 R1 hardware/protocol research. Independent community project; not affiliated
 with or supported by UltiMaker.
 
-Current MCP server: **0.1.14**. Companion Cura plugin: **0.1.14**.
+Current MCP server: **0.1.15**. Companion Cura plugin: **0.1.15**.
 
 ## Reference configuration
 

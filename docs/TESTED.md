@@ -1,5 +1,14 @@
 # Tested versions and evidence boundaries
 
+## December 7 workflow and Linux integration
+
+- **Ubuntu 26.04.1 LTS, GNOME 50.1, Cura 5.14.0: tested and passed** live scene updates, diagnostics, invalid-setting rejection, undo/redo, screenshots, slice completion with usable output, UFP export, project save/wait and preview layer selection. A clean-start 72 mm sample produced a positive estimate and validated UFP/3MF files. Node 22.23.5: 20 tests passed; Python 3.14: 55 tests passed.
+- Verified Linux XDG config/data folder placement, staging read/write access, installed-plugin/source match and connection-file mode 0600. A dummy Secret Service credential was stored, retrieved and removed; no real printer credentials were published or transferred.
+- Minor caveat: initial small-model runs encountered native engine socket resets. The clean-start larger-model retest passed; extended stability and live printer writes are not claimed.
+- **Windows Cura 5.14.0: passed** native workflow smoke test, including UFP completion after the deadline fix. The full dual-color ornament subsequently sliced successfully with both tools and a nonzero estimate. Windows offline Node tests: 18 passed, 2 platform-specific skips; Python: 52 passed, 3 skips.
+- Named pause/resume/abort and queue actions were tested against mocks, including changed-job rejection. No destructive live printer action was used for acceptance.
+- **macOS live re-verification remains TODO:** the Mac is offline. Hosted tests are separate from native GUI/Keychain acceptance.
+
 ## November 30 publication validation
 
 MCP runtime 0.1.14 exposes 44 tools; live `ultituner_catalog` and

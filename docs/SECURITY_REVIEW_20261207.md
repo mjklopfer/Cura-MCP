@@ -12,3 +12,5 @@ Two defects were corrected during integration:
 The new printer-action test also needed isolation from workstation printer configuration; it now uses a temporary nonexistent origin-config path so the mock cannot be overridden by a developer's real printer. No pause, abort, queue delete or upload is used for live acceptance testing.
 
 Validation: 17 Node tests passed; 47 Python tests passed with 2 skipped before Linux integration. Privacy scanner passed with no findings. Regression tests cover changed-job token reuse, missing UUID and Done without a toolpath. These checks reduce risk; they are not a proof that all possible vulnerabilities are absent. Platform live results are recorded separately.
+
+Final combined validation: Ubuntu passed 20 Node and 55 Python tests, plus live workflow/folder/keyring checks. Windows live workflow and full-ornament slicing passed. A native small-model engine-transport caveat and pending live macOS acceptance remain documented in TESTED.md. UFP completion reporting was also corrected with bounded export-specific deadlines. No additional network listener or credential export was introduced by the contributor changes.
