@@ -67,8 +67,8 @@ class DeploymentHelpersTest(unittest.TestCase):
         requests=[{'jsonrpc':'2.0','id':1,'method':'initialize','params':{'protocolVersion':'2024-11-05'}},{'jsonrpc':'2.0','id':2,'method':'tools/list','params':{}}]
         result=subprocess.run(['/bin/bash',str(ROOT/'scripts/run_macos.sh')],input=''.join(json.dumps(x)+'\n' for x in requests),capture_output=True,text=True,env=env,timeout=15)
         self.assertEqual(result.returncode,0)
-        responses=[json.loads(line) for line in result.stdout.splitlines()]
-        tool_names = {tool['name'] for tool in responses[1]['result']['tools']}
+        responses={row['id']:row for row in map(json.loads,result.stdout.splitlines())}
+        tool_names = {tool['name'] for tool in responses[2]['result']['tools']}
         self.assertTrue({'cura_status', 'printer_api_catalog', 'cura_comparison_status'} <= tool_names)
         self.assertFalse((self.root/'not-created.json').exists())
 
