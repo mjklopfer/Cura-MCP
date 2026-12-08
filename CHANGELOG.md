@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.16
+
+- Discover the private UltiTuner configuration in Linux XDG, macOS Application
+  Support and Windows APPDATA Cura folders. An explicit config filename takes
+  priority; a custom bridge connection path selects its adjacent config file.
+- Honor an explicitly selected Cura version without falling back to a different
+  profile. Retain 5.14-then-5.13 lookup when no profile or path override is set.
+- Fail clearly for invalid explicit selections; never search project working
+  directories or create/copy credentials. Add 12 discovery regression tests.
+- This server/helper update requires no Cura plugin update or printer restart.
+
 ## 0.1.15
 
 ### Workflow review fixes

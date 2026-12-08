@@ -64,19 +64,25 @@ There is no plaintext fallback.
 ## Optional UltiTuner configuration
 
 The optional SSH-backed UltiTuner controls work through a private transport
-configuration. Set `CURA_ULTITUNER_CONFIG` to its **absolute filename** in the
-MCP server's existing environment configuration, for example:
+configuration. Starting with server/helper 0.1.16, automatic lookup uses
+`$XDG_CONFIG_HOME/cura/5.14/ultituner-mcp.json`, or
+`~/.config/cura/5.14/ultituner-mcp.json` when XDG_CONFIG_HOME is unset or relative.
+The file belongs in the configuration folder, not the Linux plugins/data folder.
+
+To use a file elsewhere, set `CURA_ULTITUNER_CONFIG` to its **absolute filename**
+in the MCP server's existing environment configuration, for example:
 
 ```json
 "CURA_ULTITUNER_CONFIG": "/absolute/path/to/private/ultituner-mcp.json"
 ```
 
-The helper's legacy automatic lookup only searches `APPDATA/cura/5.14` and
-`APPDATA/cura/5.13`. Linux XDG and macOS configuration-folder discovery have not
-been implemented for this optional helper. This is a discovery-code limitation,
-not a Linux restriction on UltiTuner or SSH. The explicit variable works across
-platforms and takes precedence over automatic lookup. Do not assume that setting
-it also creates the file or configures a working SSH transport.
+An explicit `CURA_ULTITUNER_CONFIG` takes priority on every platform; a missing or
+invalid explicit file is an error, with no fallback. If instead
+`CURA_MCP_BRIDGE_CONNECTION_PATH` selects a custom connection-file location,
+automatic lookup uses `ultituner-mcp.json` beside that connection file. Otherwise,
+`CURA_MCP_CURA_VERSION` selects one Cura profile. When neither override is set,
+lookup checks 5.14 and then 5.13 for compatibility with earlier installations.
+Discovery does not create the private file or configure an SSH transport.
 
 Core Cura control and the printer's regular HTTP API do not need this variable.
 See [extended control setup](ULTITUNER_AND_AUDIO.md#dependencies-and-private-configuration)

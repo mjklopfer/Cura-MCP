@@ -61,6 +61,7 @@ that option. Do not assume every client expands `~` or environment substitutions
 | CURA_MCP_BRIDGE_CONNECTION_PATH | Override the platform-specific Cura connection-file path |
 | CURA_MCP_PYTHON | Python 3 executable used by the private printer transport |
 | CURA_MCP_NODE | Optional executable override used by the macOS launcher |
+| CURA_ULTITUNER_CONFIG | Optional absolute filename overriding platform discovery of the private UltiTuner SSH transport configuration |
 
 Create the staging directory first. A neutral, shared user Documents/Application
 Support directory is suitable. On packaged Windows applications, the apparent
