@@ -1,7 +1,7 @@
 # Cura MCP
 
 A local **Model Context Protocol (MCP) server for controlling UltiMaker Cura**,
-with guarded printer interfaces and practical integration documentation for the
+with testing, interfacing, and integration documentation for the
 **UltiMaker S5 R1**. The project includes a loopback Cura plugin, a dependency-free
 Node stdio server, and S5 R1 hardware/protocol research.
 
