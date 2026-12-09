@@ -1,5 +1,13 @@
 # Tested versions and evidence boundaries
 
+## December 8 live macOS validation
+
+- **Intel Mac, macOS 14.8.4, Cura 5.14.0: core workflow tested and passed.** Server 0.1.16 with companion plugin 0.1.15 reports the actual Cura version/PID and exposes 50 tools. A deliberately mismatched expected version was rejected.
+- Passed staged STL loading, scene inspection, diagnostics, move/undo/redo, native slicing with usable G-code and a positive estimate, G-code/UFP export, native 3MF Save As and completion wait, project reload and load wait, layer preview, window screenshot and model snapshot. The 40 mm test cube produced a 4,163-second estimate; the exported UFP contained a thumbnail and material definitions.
+- Node 25.9.0: 18 tests passed, two Linux-specific skips. Python 3.14.3: all 69 tests passed. These are the installed versions used for this test, not minimum requirements or a recommendation to upgrade existing runtimes.
+- Backed up the previous plugin and launcher before updating. Brief main-thread command timeouts during cold startup cleared after Cura finished loading; extended reliability remains unverified.
+- **Keychain pairing is not accepted:** a temporary dummy credential write was refused in this test session. The test entry was confirmed absent afterward. Existing printer credentials were not changed. Actual pairing, printer waits/control, cloud submission and optional UltiTuner SSH controls were not tested on this Mac.
+
 ## December 7 workflow and Linux integration
 
 - **Ubuntu 26.04.1 LTS, GNOME 50.1, Cura 5.14.0: tested and passed** live scene updates, diagnostics, invalid-setting rejection, undo/redo, screenshots, slice completion with usable output, UFP export, project save/wait and preview layer selection. A clean-start 72 mm sample produced a positive estimate and validated UFP/3MF files. Node 22.23.5: 20 tests passed; Python 3.14: 57 tests passed after credential-store isolation regressions.
@@ -7,7 +15,7 @@
 - Minor caveat: initial small-model runs encountered native engine socket resets. The clean-start larger-model retest passed; extended stability and live printer writes are not claimed.
 - **Windows Cura 5.14.0: passed** native workflow smoke test, including UFP completion after the deadline fix. The full dual-color ornament subsequently sliced successfully with both tools and a nonzero estimate. Windows offline Node tests: 18 passed, 2 platform-specific skips; Python: 54 passed, 3 skips.
 - Named pause/resume/abort and queue actions were tested against mocks, including changed-job rejection. No destructive live printer action was used for acceptance.
-- **macOS live re-verification remains TODO:** the Mac is offline. Hosted tests are separate from native GUI/Keychain acceptance.
+- macOS core workflow was subsequently verified on December 8; Keychain pairing and live printer operations remain separate acceptance items, as detailed above.
 
 ## November 30 publication validation
 
@@ -87,7 +95,7 @@ reload the runtime and discover the new tools.
 | Printer | UltiMaker S5 R1, firmware 9.0.3.0 | Read-only API/source inspection and printing/recovery research; not every cataloged write tested |
 | Node | 20+ required; offline checks on Node 22 | Dependency-free stdio server and mock transport tests |
 | Python | 3.10+ recommended | File/archive/transport fixtures and privacy checks; Cura uses bundled Python |
-| macOS | Hosted macOS offline CI; deployment guide/helpers provided | Platform launch paths and Keychain code provided; updated live Cura/tunnel installation not verified |
+| macOS | Intel Mac, macOS 14.8.4, Cura 5.14.0, Node 25.9.0, Python 3.14.3 | Core live Cura workflow passed; Keychain write was refused and actual printer pairing/control remain unverified |
 | Linux | Debian 13, XFCE, GNOME Keyring 48, Cura 5.14.0 AppImage, Node 20, Python 3.13 | Live plugin load, XDG path discovery, Cura status/inspect/settings reads, unpaired printer reads, and pairing through `/auth/request` with the key stored in and read back from the Secret Service (`/auth/check` authorized, `/auth/verify` ok); workspace writes and other printer writes not exercised |
 | STM32 controller draft | Portable C++11/native, role-local sensor tests, both role-sketch stub paths and build guards | No real STM32 core compile, timing/memory, electrical or accessory interoperability result |
 

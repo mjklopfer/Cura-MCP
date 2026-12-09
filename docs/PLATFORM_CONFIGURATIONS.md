@@ -24,10 +24,10 @@ No original accounts, hostnames, user paths or device identifiers are included.
 
 The earlier Windows Cura workflow established live settings, staging/load,
 slicing/export and native Save/Save As behavior on Cura 5.13.0. Hosted CI tests
-the bridge against mocks on Windows, macOS and Linux. A complete live Mac Cura
-deployment of the current public build has not been established. Exact desktop
-OS releases, Mac CPU and installation-specific runtime paths are not claimed as
-a tested compatibility matrix. See [tested versions](TESTED.md).
+the bridge against mocks on Windows, macOS and Linux. The current build's core
+Cura workflow also passed on Intel macOS 14.8.4 with Cura 5.14.0, Node 25.9.0
+and Python 3.14.3. Keychain pairing and actual printer operations remain
+unverified there; Apple Silicon was not tested. See [tested versions](TESTED.md).
 
 Linux differs in three places: Cura's configuration and plugin folders are
 separate XDG directories, pairing uses the Secret Service, and no launcher is

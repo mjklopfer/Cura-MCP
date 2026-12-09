@@ -92,7 +92,7 @@ results. A Terminal environment may differ from a client launched by Finder.
 
 Token/file presence, TCP reachability, a healthy Cura bridge and a working Node
 MCP runtime are separate checks. In the MCP client use `cura_status` and
-`printer_api_catalog` first; discovery should show 18 tools. Later inspect Cura
+`printer_api_catalog` first; server 0.1.16 exposes 50 tools. Later inspect Cura
 and test Save As with a disposable project/new filename. Accept native import
 conflict dialogs in Cura when necessary. Do not test printer writes on an active
 job. Pairing uses the Mac's own Keychain and printer-display approval.

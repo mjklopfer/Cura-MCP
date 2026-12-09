@@ -6,4 +6,4 @@ The bridge reports the running Cura version, process ID and executable path. MCP
 
 Update both the Cura plugin and Node server; restart Cura and reconnect the MCP client after installation. With multiple Cura processes, inspect the reported PID and executable and close the unintended instance. Only one process can own the loopback listener.
 
-Live verification: Windows Cura 5.14.0 reports its actual version and PID. A failed engine can report Done without usable G-code: verify estimates/toolpath availability before export or upload. Live 5.13 and macOS checks remain pending.
+Live verification: Windows and macOS Cura 5.14.0 report their actual version and PID. The macOS test also rejected a deliberately mismatched expected version. A failed engine can report Done without usable G-code: verify estimates/toolpath availability before export or upload. Updated live 5.13 checks remain pending.

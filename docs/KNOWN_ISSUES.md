@@ -8,8 +8,8 @@
   execution outcome is uncertain. Distinguish connector availability from local
   Cura/printer availability.
 
-- Cura 5.14.0 has live Windows smoke coverage. New operations on 5.13.0 and
-  macOS need equivalent desktop tests.
+- Cura 5.14.0 has live Windows, Ubuntu and Intel macOS core-workflow coverage.
+  New operations on 5.13.0 still need equivalent desktop tests; see TESTED.md for platform-specific limits.
 - Native 3MF machine/material/settings conflict resolution can require Cura's UI.
 - Current-project path tracking is reliable for bridge loads/saves; a native UI
   project open may clear the known path. Use explicit Save As rather than guessing.
@@ -88,4 +88,4 @@ See [cloud workflow](CLOUD_PRINTING.md).
 - Do not add CPUQuota/CPUAccounting on the tested legacy S5 R1 kernel.
 - Manual optional media deployment is separate from MCP/plugin installation.
 
-- TODO (2026-12-07): re-verify live macOS installation, runtime-version reporting, Keychain and all added workflow tools after integration. The test Mac is offline; hosted macOS tests do not satisfy this acceptance item.
+- TODO (updated 2026-12-08): complete live macOS Keychain pairing and printer-operation acceptance. Core Cura workflow and runtime-version reporting passed on Intel macOS 14.8.4; a dummy Keychain write was refused in the test session. Apple Silicon and extended stability remain unverified.
