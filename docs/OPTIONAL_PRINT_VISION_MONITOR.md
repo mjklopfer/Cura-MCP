@@ -49,6 +49,10 @@ Use the available printer camera views at selected print stages to assess whethe
 expected structures are appearing and growing: the object itself, support
 structures and a prime tower only when that job actually includes one. Compare
 the apparent colors against the intended per-extruder color assignments.
+Server 0.1.21/plugin 0.1.18 can render intended per-tool colors with an explicit
+operator palette, diagnostic feature colors, or one uniform tone. Use per-tool
+color regions/contrast when meaningful, and uniform mode for shape when color
+is unknown. Lighting/white balance and same-tool manual swaps remain limitations.
 Flag gross lifting, detached parts, missing extrusion and substantial misplaced
 filament when visible. Report uncertainty rather than treating poor visibility
 or a failed camera as a failed print.

@@ -8,6 +8,27 @@ module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
 
 
 class ToolpathRangeTests(unittest.TestCase):
+    def test_extruder_palette_is_explicit_and_complete(self):
+        p={'color_scheme':'extruder','extruder_colors':['#FF0000','#008000']}
+        result=module.color_context(p,{0,1})
+        self.assertEqual(result['deposited_extruder_indices'],[0,1])
+        self.assertEqual(result['color_source'],'operator_supplied')
+        self.assertFalse(result['physical_filament_verified'])
+        self.assertEqual(module.rgba('#FF0000'),[1,0,0,1])
+        with self.assertRaises(ValueError):module.color_context({'color_scheme':'extruder','extruder_colors':['#FF0000']},{0,1})
+
+    def test_uniform_tone_is_separate_from_filament_identity(self):
+        p=module.color_context({'color_scheme':'uniform'},{0,1})
+        self.assertEqual(p['uniform_color'],'#B0B0B0')
+        self.assertEqual(p['color_source'],'uniform_reference')
+        self.assertIsNone(p['extruder_colors'])
+
+    def test_default_display_colors_are_not_reported_as_actual_filament(self):
+        p=module.color_context({'color_scheme':'extruder'},{0,1})
+        self.assertEqual(p['color_source'],'Cura_display')
+        self.assertIsNone(p['extruder_colors'])
+        self.assertFalse(p['physical_filament_verified'])
+
     def test_inclusive_top_and_partial_range_use_exact_index_offsets(self):
         counts={2:12,0:4,1:8}
         self.assertEqual(module.layer_range(counts),(0,24,0,2))

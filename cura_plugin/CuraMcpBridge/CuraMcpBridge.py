@@ -39,7 +39,7 @@ class CuraMcpBridge(QObject, Extension):
 
     PORT = 49621
     CONNECTION_FILE = "cura-mcp-bridge.json"
-    VERSION = "0.1.17"
+    VERSION = "0.1.18"
     COMMANDS = {'load_file', 'inspect', 'get_settings', 'set_settings', 'reset_settings', 'slice', 'export_gcode',
                 'path_info', 'plan_project_save', 'save_project', 'project_save_status',
                 'inspect_extensions', 'navigate', 'inspect_configuration', 'set_configuration',

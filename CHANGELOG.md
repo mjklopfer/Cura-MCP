@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.21
+
+- Add sliced-reference color schemes: feature type, per-extruder tones, or one
+  uniform tone. Optional intended #RRGGBB palettes cover all deposited tools;
+  metadata distinguishes supplied colors from Cura display colors and physical
+  filament verification. Color choice never changes assignments or toolpaths.
+- Invalidate GPU buffers on detached layer copies so custom colors cannot reuse
+  the active GUI's cached colors. Leave the original layer data unchanged.
+- Require plugin 0.1.18. Same-tool manual filament changes and camera lighting
+  are not inferred; color matching uses regions/contrast with uncertainty.
+- Live Windows Cura 5.14 two-tool checks passed: distinct red/green regions,
+  palette swap, achromatic uniform rendering, incomplete palette rejection, and
+  unchanged scene/configuration. Restore the original project after the fixture.
+
 ## 0.1.20
 
 - Add `representation: sliced_toolpath` to `cura_render_snapshot`, separate from

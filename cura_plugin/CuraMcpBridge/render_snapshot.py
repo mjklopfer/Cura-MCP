@@ -1,10 +1,12 @@
 """Offscreen model rendering with a detached virtual camera; no scene edits."""
 import base64
 import math
+import re
 
 FIELDS = {'width', 'height', 'projection', 'target_mm', 'camera_position_mm',
           'azimuth_deg', 'elevation_deg', 'roll_deg', 'distance_mm', 'zoom',
-          'fov_y_deg', 'ortho_height_mm', 'representation', 'layer', 'minimum_layer'}
+          'fov_y_deg', 'ortho_height_mm', 'representation', 'layer', 'minimum_layer',
+          'color_scheme', 'extruder_colors', 'uniform_color'}
 
 
 def number(value, label, low, high):
@@ -26,6 +28,17 @@ def plan(payload, minimum, maximum):
     representation = payload.get('representation','model_geometry')
     if representation not in ('model_geometry','sliced_toolpath'):
         raise ValueError('Unsupported render representation')
+    scheme = payload.get('color_scheme','feature_type')
+    if scheme not in ('feature_type','extruder','uniform'):
+        raise ValueError('Unsupported toolpath color scheme')
+    if representation != 'sliced_toolpath' and {'color_scheme','extruder_colors','uniform_color'} & set(payload):
+        raise ValueError('Color options require sliced_toolpath')
+    if 'extruder_colors' in payload:
+        colors = payload['extruder_colors']
+        if scheme != 'extruder' or not isinstance(colors,list) or not 1 <= len(colors) <= 16 or any(not isinstance(c,str) or not re.fullmatch(r'#[0-9a-fA-F]{6}',c) for c in colors):
+            raise ValueError('extruder_colors requires extruder scheme and 1-16 #RRGGBB colors')
+    if 'uniform_color' in payload and (scheme != 'uniform' or not isinstance(payload['uniform_color'],str) or not re.fullmatch(r'#[0-9a-fA-F]{6}',payload['uniform_color'])):
+        raise ValueError('uniform_color requires uniform scheme and #RRGGBB')
     for key in ('layer','minimum_layer'):
         if key in payload and (representation != 'sliced_toolpath' or type(payload[key]) is not int or not -1000 <= payload[key] <= 100000):
             raise ValueError(key+' requires a valid sliced_toolpath layer marker')
@@ -133,7 +146,7 @@ def render(app, payload):
     if payload.get('representation') == 'sliced_toolpath':
         from . import toolpath_snapshot
         items, metadata = toolpath_snapshot.prepare(app,payload)
-        preview = toolpath_snapshot.create_pass(view,camera,items)
+        preview = toolpath_snapshot.create_pass(view,camera,items,payload.get('color_scheme','feature_type'))
     else:
         preview = PreviewPass(view['width'],view['height'],root=root)
         preview.setCamera(camera)

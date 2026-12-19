@@ -6,6 +6,24 @@ FEATURES = {1:'outer_wall', 2:'inner_wall', 3:'skin', 4:'support', 5:'adhesion',
             6:'infill', 7:'support_infill', 10:'support_interface', 11:'prime_tower'}
 
 
+def rgba(color):
+    return [int(color[i:i+2],16)/255 for i in (1,3,5)]+[1.0]
+
+
+def color_context(payload, used_extruders):
+    scheme = payload.get('color_scheme','feature_type')
+    colors = payload.get('extruder_colors')
+    if scheme == 'extruder' and colors is not None and any(i < 0 or i >= len(colors) for i in used_extruders):
+        raise ValueError('extruder_colors must cover every deposited extruder index')
+    return {'color_scheme':scheme,
+        'color_source':'operator_supplied' if colors is not None else ('uniform_reference' if scheme=='uniform' else 'Cura_display'),
+        'extruder_colors':colors if scheme=='extruder' else None,
+        'uniform_color':payload.get('uniform_color','#B0B0B0') if scheme=='uniform' else None,
+        'deposited_extruder_indices':sorted(used_extruders),
+        'physical_filament_verified':False,
+        'color_note':'Extruder indices are zero-based (0=printer position 1). Same-tool manual color changes are not inferred. Camera lighting, shading and white balance can change observed tones.'}
+
+
 def layer_range(counts, minimum=None, maximum=None):
     """Return the exact contiguous index range, including its top layer."""
     keys = sorted(counts)
@@ -26,6 +44,7 @@ def prepare(app, payload):
     from UM.Backend.Backend import BackendState
     from UM.Scene.Iterator.DepthFirstIterator import DepthFirstIterator
     from UM.View.GL.OpenGLContext import OpenGLContext
+    from UM.View.GL.OpenGL import OpenGL
 
     scene = app.getController().getScene()
     plate = app.getMultiBuildPlateModel().activeBuildPlate
@@ -38,7 +57,8 @@ def prepare(app, payload):
     for chunk in gcode:
         digest.update(chunk.encode('utf-8'))
     items, features, ranges = [], {}, []
-    total_indices = 0
+    total_indices, total_vertices = 0, 0
+    used_extruders = set()
     for node in DepthFirstIterator(scene.getRoot()):
         data = node.callDecoration('getLayerData')
         if data is None or not node.isVisible():
@@ -49,11 +69,27 @@ def prepare(app, payload):
         counts = data.getElementCounts()
         start, end, lo, hi = layer_range(counts, payload.get('minimum_layer'), payload.get('layer'))
         total_indices += end-start
-        if total_indices > 4000000 or data.getVertexCount() > 4000000:
+        total_vertices += data.getVertexCount()
+        if total_indices > 2000000 or total_vertices > 1000000:
             raise ValueError('Slice exceeds bounded offscreen toolpath size; use native Preview screenshot')
         # Never add shader attributes to the active layer data (SimulationPass does).
         mesh = copy.copy(data)
         mesh._attributes = dict(data._attributes)
+        # Shallow copies can carry GPU buffers built for the GUI's old colors.
+        # Invalidate only the detached copy, never the live layer data's cache.
+        for key in (OpenGL.VertexBufferProperty,OpenGL.IndexBufferProperty):
+            if hasattr(mesh,key):delattr(mesh,key)
+        scheme = payload.get('color_scheme','feature_type')
+        if scheme != 'feature_type':
+            material = data.getAttribute('colors')
+            values = material['value'].copy()
+            if scheme == 'uniform':
+                values[:]=rgba(payload.get('uniform_color','#B0B0B0'))
+            elif 'extruder_colors' in payload:
+                indices = data.getAttribute('extruders')['value']
+                for index,color in enumerate(payload['extruder_colors']):
+                    values[indices==index]=rgba(color)
+            mesh._attributes['colors']={**material,'value':values}
         types = data.getAttribute('line_types')['value']
         previous = numpy.concatenate([numpy.asarray([8],dtype=numpy.float32), types])[:-1]
         mesh._attributes['prev_line_types'] = {
@@ -68,6 +104,7 @@ def prepare(app, payload):
                         name = FEATURES.get(int(value))
                         if name:
                             features[name] = features.get(name,0)+int(count)
+                            used_extruders.add(int(polygon.extruder))
     if not items:
         raise ValueError('Native layer data is not loaded; switch to Preview, wait for layers, then retry')
     metadata = {'representation':'sliced_toolpath', 'source':'Cura native finished-slice layer data',
@@ -77,11 +114,12 @@ def prepare(app, payload):
         'includes_generated_support':any(features.get(k,0) for k in ('support','support_infill','support_interface')),
         'hidden_gui_feature_filters_ignored':True, 'travel_moves_included':False,
         'post_processing_applied':False,
-        'note':'All deposited feature types through the selected layer, including support/interface, adhesion and tower where sliced. Native bead visualization, not a physical simulation. Line-type colors are not filament colors. Slice hash precedes export post-processing; verify against the actual job. No printer motion or settings changed.'}
+        'note':'All deposited feature types through the selected layer, including support/interface, adhesion and tower where sliced. Native bead visualization, not a physical simulation. Colors follow the requested reference scheme, not physical filament verification. Slice hash precedes export post-processing; verify against the actual job. No printer motion or settings changed.'}
+    metadata.update(color_context(payload,used_extruders))
     return items, metadata
 
 
-def create_pass(view, camera, items):
+def create_pass(view, camera, items, color_scheme='feature_type'):
     from UM.Math.Vector import Vector
     from UM.PluginRegistry import PluginRegistry
     from UM.View.RenderPass import RenderPass
@@ -97,7 +135,7 @@ def create_pass(view, camera, items):
             self.shader = OpenGL.getInstance().createShaderProgram(os.path.join(folder,'layers3d.shader'))
             if self.shader is None:
                 raise ValueError('Cura native 3D toolpath shader could not compile')
-            uniforms = {'u_active_extruder':0.0, 'u_layer_view_type':1,
+            uniforms = {'u_active_extruder':0.0, 'u_layer_view_type':1 if color_scheme=='feature_type' else 0,
                 'u_extruder_opacity':[[1.,1.,1.,1.]]*4,
                 'u_show_travel_moves':False, 'u_show_helpers':True,
                 'u_show_skin':True, 'u_show_infill':True, 'u_show_starts':False,

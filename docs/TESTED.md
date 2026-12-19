@@ -1,5 +1,23 @@
 # Tested versions and evidence boundaries
 
+## December 18 intended-color reference validation
+
+Server **0.1.21**, companion plugin **0.1.18**, Windows Cura **5.14.0**:
+a temporary two-extruder, two-sphere slice passed live captures in feature,
+per-extruder and uniform color modes. Explicit red/green yielded 11,908 red
+and 10,983 green pixels; swapping the palette exchanged the color regions.
+Uniform gray produced no red/green regions and all foreground pixels were
+achromatic under the test threshold. An incomplete explicit tool palette was
+rejected. Scene and configuration revisions were unchanged across captures.
+The test project was not saved over the original, uploaded or printed; the
+single-sphere checkpoint was restored afterward.
+
+Local checks: **32 Node tests passed, 2 platform skips; 110 Python tests passed,
+3 platform skips**. The earlier support-inclusive implementation commit passed
+all hosted bridge/controller jobs; latest commit CI is checked separately.
+Color verification demonstrates rendering, not loaded-filament detection,
+photometric camera calibration or same-tool manual filament-swap mapping.
+
 ## December 18 installed MCP closeout
 
 A fresh stdio session connected to Windows Cura **5.14.0**, companion plugin

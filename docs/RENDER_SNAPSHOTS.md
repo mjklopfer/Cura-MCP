@@ -61,6 +61,41 @@ roll/FOV without orbit angle/distance fields. Top/bottom pole views are supporte
 without a singular up vector. Images are not automatically cropped/recentered,
 so a deliberate target/zoom can leave geometry outside the frame.
 
+## Color references (server 0.1.21 / plugin 0.1.18)
+
+Sliced-toolpath mode offers three independent color schemes:
+
+| `color_scheme` | Reference |
+|---|---|
+| `feature_type` | Cura line-type colors distinguish supports, walls, skin, infill and adhesion. Default. |
+| `extruder` | Per-extruder tones, including each tool's supports and other deposition. Uses Cura display colors unless an intended palette is supplied. |
+| `uniform` | One shared tone across the part and all helpers, for silhouette/growth comparison. |
+
+An explicit intended two-color palette looks like:
+
+```json
+{
+  "representation": "sliced_toolpath",
+  "color_scheme": "extruder",
+  "extruder_colors": ["#FF0000", "#008000"],
+  "layer": 60
+}
+```
+
+Index 0 is printer position 1; index 1 is position 2. Every deposited tool must
+be covered by an explicit palette; unknown colors are not silently invented.
+For a single-tone reference use `color_scheme: uniform` and optionally
+`uniform_color: #B0B0B0`. Color arguments require sliced-toolpath mode. These
+rendering choices never change tool assignments, material profiles or G-code.
+
+Metadata records the scheme, supplied palette/source and used extruder indices.
+An intended palette is not proof of loaded filament; generic Cura materials may
+have misleading display colors. Manual same-tool color changes at a pause are
+not inferred automatically. Compare expected color **regions/contrast**, allowing
+for illumination, shadows, translucent filament, camera exposure and white
+balance. Uniform mode remains useful when color identity is unknown. Feature
+colors are diagnostic labels and must not be mistaken for actual filament.
+
 ## Comparison limits and validation
 
 Choose the reference explicitly:
@@ -142,3 +177,9 @@ arbitrary-camera renders with support/interface/adhesion present, at 47,131 and
 cover inclusive upper bounds, index offsets, negative raft markers and missing/
 reversed selections. The current sphere has no prime tower or infill; live
 rendering of those features and other platforms remains unverified.
+
+Live Windows 5.14 color validation used a temporary two-extruder slice: red/green
+regions appeared, swapped palette regions exchanged, uniform mode was achromatic,
+and incomplete tool palettes were rejected. The model and configuration revisions
+stayed unchanged across captures. The original single-sphere project was restored.
+Other-platform color rendering remains unverified.

@@ -9,11 +9,12 @@ import {validateRenderSnapshot} from '../src/render-snapshot.mjs';
 test('view parameters reject nonfinite, oversized or ambiguous requests',()=>{
  for(const args of [{width:1},{height:Infinity},{zoom:NaN},{distance_mm:0},{target_mm:[0,0]},
   {camera_position_mm:[0,0,100],azimuth_deg:0},{projection:'orthographic',fov_y_deg:45},
-  {layer:10},{representation:'sliced_toolpath',layer:4,minimum_layer:5},{representation:'sliced_toolpath',layer:1.5},{ortho_height_mm:20},{target_mm:[0,true,0]},{script:'run'}])assert.throws(()=>validateRenderSnapshot(args));
+  {color_scheme:'uniform'},{representation:'sliced_toolpath',color_scheme:'uniform',uniform_color:'#abc'},{representation:'sliced_toolpath',extruder_colors:['#FF0000']},{representation:'sliced_toolpath',color_scheme:'extruder',extruder_colors:['red']},{layer:10},{representation:'sliced_toolpath',layer:4,minimum_layer:5},{representation:'sliced_toolpath',layer:1.5},{ortho_height_mm:20},{target_mm:[0,true,0]},{script:'run'}])assert.throws(()=>validateRenderSnapshot(args));
  const args={projection:'orthographic',target_mm:[0,23,0],azimuth_deg:90,elevation_deg:90,roll_deg:45,zoom:2};
  assert.deepEqual(validateRenderSnapshot(args),args);
  const slice={representation:'sliced_toolpath',minimum_layer:-3,layer:60,azimuth_deg:90};
  assert.deepEqual(validateRenderSnapshot(slice),slice);
+ for(const color of [{color_scheme:'uniform',uniform_color:'#808080'},{color_scheme:'extruder',extruder_colors:['#FF0000','#008000']}]){const a={representation:'sliced_toolpath',...color};assert.deepEqual(validateRenderSnapshot(a),a);}
 });
 
 test('offscreen rendering uses only authenticated render command and returns view metadata',async t=>{

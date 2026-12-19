@@ -80,7 +80,13 @@ scope and stopping condition; do not silently enable monitoring of future jobs.
    pause the printer to synchronize snapshots.
 5. Compare visible geometry and growth at this stage, with head occlusion and
    approximate viewpoint accounted for. Cura line-type/display colors are not
-   physical filament colors. `cura_render_snapshot` is useful for a model's
+   physical filament colors. In server 0.1.21/plugin 0.1.18 use sliced
+   `color_scheme: extruder` with an operator-confirmed intended `extruder_colors`
+   palette to compare color regions; record zero-based tool-to-position mapping.
+   Use `uniform` for a single-tone shape comparison, or `feature_type` to identify
+   supports. None of these verifies physically loaded filament; allow lighting/
+   white-balance differences, and do not infer same-tool manual color swaps.
+   `cura_render_snapshot` is useful for a model's
    matched viewing angle; model_geometry alone cannot replace a sliced reference.
 
 When no verified layer mapping or matching slice is available, report that

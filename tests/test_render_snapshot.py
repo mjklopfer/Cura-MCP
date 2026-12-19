@@ -66,6 +66,9 @@ class RenderCameraTests(unittest.TestCase):
 
     def test_bad_dimensions_nonfinite_and_unknown_input_are_rejected(self):
         for request in [{'width':True},{'width':2049},{'height':0},{'distance_mm':0},
+                        {'color_scheme':'uniform'},
+                        {'representation':'sliced_toolpath','color_scheme':'extruder','extruder_colors':['red']},
+                        {'representation':'sliced_toolpath','color_scheme':'uniform','uniform_color':'#abc'},
                         {'layer':2},{'representation':'sliced_toolpath','layer':2.5},
                         {'representation':'sliced_toolpath','minimum_layer':3,'layer':2},
                         {'zoom':float('nan')},{'target_mm':[0,float('inf'),0]},
