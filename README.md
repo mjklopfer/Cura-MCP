@@ -7,7 +7,12 @@ Node stdio server, and S5 R1 hardware/protocol research.
 
 Independent community project; not affiliated with or supported by UltiMaker.
 
-Current MCP server: **0.1.16**. Companion Cura plugin: **0.1.15**.
+Current source: MCP server **0.1.21** (**56 tools**), companion Cura plugin
+**0.1.18**. Separate bare-model and support-inclusive sliced-toolpath reference
+options share the arbitrary virtual camera, with feature, per-extruder or uniform
+tones for sliced references. Live Windows Cura 5.14 checks passed for the offscreen camera,
+native progress and existing camera reads; see [tested versions](docs/TESTED.md)
+and [render snapshots](docs/RENDER_SNAPSHOTS.md).
 
 ## Reference configuration
 
@@ -23,6 +28,10 @@ require validation; see [tested versions](docs/TESTED.md).
 ## What it provides
 
 - Inspect Cura's machine, extruders, settings, scene and slicer state.
+- Read native S5 layer markers, timing and job identity through the optional
+  pinned SSH transport for [layer-matched visual inspection](docs/NATIVE_PRINT_PROGRESS.md).
+- Render model snapshots from a configurable virtual camera angle, target,
+  distance and zoom without modifying models; see [view-only rendering](docs/RENDER_SNAPSHOTS.md).
 - Load models/projects, change settings, request slicing and export G-code.
 - Place and transform models, set per-model overrides, select profiles, inspect
   layers, capture previews, and compare slicing variants using the
@@ -35,6 +44,16 @@ require validation; see [tested versions](docs/TESTED.md).
 - Read bounded printer endpoints and perform explicitly confirmed writes through
   the catalog. Upload and start are separate actions; uploading may still trigger
   the printer's own queue policy when idle.
+- Read native cleanup/material prompts and acknowledge a specifically selected
+  prompt; explicit material-type overrides are available. Read current versus
+  incoming Cura project parameters before choosing whether to import overrides.
+  See [prompt controls](docs/PRINTER_ACKNOWLEDGEMENTS.md) and
+  [application integration guidance](docs/APPLICATION_CONTROL_GUIDANCE.md).
+- Optional [print-monitoring skill](skills/cura-print-monitor/SKILL.md) reuses
+  MCP camera/status and Cura reference routines for assistant-led visual checks.
+  One camera is sufficient to attempt a check; a useful second view improves
+  coverage. See the [design and limits](docs/OPTIONAL_PRINT_VISION_MONITOR.md);
+  automated registration, detector accuracy and intervention are not validated.
 - Review original S5 R1 PCB/serial/GPIO notes and a disabled-by-default two-STM32
   UMB accessory-controller draft with separate Air Manager and Material Station roles.
 - Follow optional developer SSH procedures for Linux/service/device inspection,

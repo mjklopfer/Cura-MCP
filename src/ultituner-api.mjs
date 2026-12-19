@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {printerBaseUrl} from './printer-config.mjs';
+import {executionApprovalFields,requireExecutionApproval,snapshotOption} from './prompt-review.mjs';
 const operations=['set_leveling','set_safe_to_touch','set_cooldown','set_ssh_startup','enable_extra_webcams','restart_printer_service','reboot_printer','clear_bed','restore_backup'];
 const values={type:'object',properties:{enabled:{type:'boolean'},temperature_c:{type:'integer',minimum:40,maximum:200},bed_is_clear:{type:'boolean'},backup_id:{type:'string',pattern:'^[a-f0-9]{32}$'}},additionalProperties:false};
 const action={type:'string',enum:operations};
@@ -12,7 +13,7 @@ export const ultiTunerTools=[
  tool('ultituner_catalog','List supported UltiTuner-derived features and upstream/license links. No printer connection.'),
  tool('ultituner_inspect','Read firmware compatibility, leveling, cooldown/safe-to-touch, SSH-startup and webcam-rule settings over pinned credential-backed SSH. Never changes printer settings.'),
  tool('confirm_ultituner_operation','Prepare an exact one-use five-minute confirmation for an UltiTuner-derived action. Show the effect before execution. Configuration writes require idle; bed-clear requires cleanup and explicit physical bed-clear confirmation.',{action,values},['action','values'],false),
- tool('ultituner_operation','Execute a matching confirmed allowlisted UltiTuner-derived action. Rechecks printer/configuration before writing; creates a reversible backup for configuration edits. Never restarts automatically after a setting change.',{action,values,confirmation_token:{type:'string'}},['action','values','confirmation_token'],false),
+ tool('ultituner_operation','Execute a matching confirmed allowlisted UltiTuner-derived action. Bed-clear requires approval_confirmed=true after explicit user approval and a recorded snapshot offer. Rechecks printer/configuration before writing; creates a reversible backup for configuration edits. Never restarts automatically after a setting change.',{action,values,...executionApprovalFields,confirmation_token:{type:'string'}},['action','values','confirmation_token'],false),
  tool('printer_microphone_status','Read the on-demand C310 microphone endpoint state; does not open the microphone.'),
  tool('printer_audio_capture','Capture 1–30 seconds from the printer microphone HTTP endpoint as an inline WAV. Opening capture activates the mic; completion/disconnect releases this listener. Separate from video; no hardware AV synchronization.',{duration_seconds:{type:'integer',minimum:1,maximum:30,default:5}},[],false),
  tool('printer_av_capture','Separate combined C310 video-plus-audio recording, 1–60 seconds. Saves original WAV/JPEG frames, printer monotonic timestamps and an MP4 when ffmpeg is available. Shares the on-demand microphone with live listeners. Alignment is approximate, not hardware synchronized.',{duration_seconds:{type:'integer',minimum:1,maximum:60,default:10}},[],false)
@@ -71,10 +72,12 @@ export function createUltiTunerHandler({invoke=invokeHelper,origin=printerBaseUr
   if(name==='confirm_ultituner_operation'){
    const plan=await invoke({operation:'plan',host,action:args.action,values:args.values});
    const token=crypto.randomUUID();pending.set(token,{canonical,fingerprint:plan.fingerprint,expires:now()+300000});
-   return {...plan,confirmation_token:token,expires_in_seconds:300,effects:catalog.commands,automatic_restart:false};
+   return {...plan,confirmation_token:token,expires_in_seconds:300,effects:catalog.commands,automatic_restart:false,
+    ...(args.action==='clear_bed'?{snapshot_option:snapshotOption(),explicit_execution_approval_required:true}:{})};
   }
   if(name!=='ultituner_operation')throw Error('Unknown UltiTuner tool');
   const approved=pending.get(args.confirmation_token);pending.delete(args.confirmation_token);
+  if(args.action==='clear_bed')requireExecutionApproval(args);
   if(!approved||approved.expires<=now()||approved.canonical!==canonical)throw Error('Confirmation expired or does not match the exact action');
   return invoke({operation:'apply',host,action:args.action,values:args.values,fingerprint:approved.fingerprint});
  };

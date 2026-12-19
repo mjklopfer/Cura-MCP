@@ -1,5 +1,88 @@
 # Changelog
 
+## 0.1.21
+
+- Add sliced-reference color schemes: feature type, per-extruder tones, or one
+  uniform tone. Optional intended #RRGGBB palettes cover all deposited tools;
+  metadata distinguishes supplied colors from Cura display colors and physical
+  filament verification. Color choice never changes assignments or toolpaths.
+- Invalidate GPU buffers on detached layer copies so custom colors cannot reuse
+  the active GUI's cached colors. Leave the original layer data unchanged.
+- Require plugin 0.1.18. Same-tool manual filament changes and camera lighting
+  are not inferred; color matching uses regions/contrast with uncertainty.
+- Live Windows Cura 5.14 two-tool checks passed: distinct red/green regions,
+  palette swap, achromatic uniform rendering, incomplete palette rejection, and
+  unchanged scene/configuration. Restore the original project after the fixture.
+
+## 0.1.20
+
+- Add `representation: sliced_toolpath` to `cura_render_snapshot`, separate from
+  the existing bare-model option. Render native finished-slice deposition with
+  Cura's 3D bead shader, including supports/interfaces, adhesion, infill and tower
+  through an inclusive layer range, from the same arbitrary virtual camera.
+- Return slice hash, plate, layer range and actual feature counts; ignore GUI
+  hide-filters, reject stale/missing slices and invalid markers. Do not invent
+  supports or silently fall back to model geometry. No model/view/printer edits.
+- Require companion plugin 0.1.17; server retains 56 tools. References describe
+  the current native slice before export post-processing, not physical behavior
+  or arbitrary final G-code. Update the inspection skill to prefer sliced
+  references for support-heavy builds.
+- Live Windows Cura 5.14 checks passed for complete and partial-layer renders
+  with support/interface/adhesion present; unsliced references were rejected.
+  Other platforms and live tower/infill rendering remain unverified.
+
+## 0.1.19
+
+- Add read-only `printer_progress_details`: native layer/first/total markers,
+  safe preview index, job identity, phase, timing, timestamp and reported XYZ.
+  Reuse pinned SSH with a fixed read operation and bounded sampling; no firmware
+  changes or printer/Cura restart. Reject crossed-job or invalid layer references.
+- Update the print-monitoring skill to select the matching Cura slice layer,
+  capture preview/camera evidence and recheck job identity. Preserve negative
+  raft markers and parser/queue-lag uncertainty; unavailable is not print failure.
+- Server exposes 56 tools. Companion plugin source remains 0.1.16; the separate
+  arbitrary-angle renderer is now installed and live-verified on Windows Cura 5.14.
+- Fix offscreen projection matrices: explicit row-major OpenGL depth translation
+  and homogeneous W avoid blank perspective and tiny orthographic output. Add
+  numeric clip-plane/FOV tests and validate actual live image foreground pixels.
+
+## 0.1.18
+
+- Add read-only `cura_render_snapshot` with offscreen orbit/exact camera
+  position, reference point, roll, perspective/orthographic projection, viewing
+  distance, FOV, zoom and bounded PNG resolution. Return resolved view metadata.
+- Use a detached camera; leave model transforms and the active workspace view
+  unchanged. Render model geometry only; generated support/toolpaths and camera
+  calibration are not included. Existing fixed-isometric snapshot is unchanged.
+- Companion plugin 0.1.16 includes the renderer; add its file to the portable
+  installer. Server exposes 55 tools. Initial checks covered offline math, mock
+  rendering and transport; installed Windows OpenGL validation completed with
+  the 0.1.19 closeout. Linux/macOS renderer GUI checks remain unverified.
+
+## 0.1.17
+
+- Require explicit execution approval and a recorded offer of a current bed
+  snapshot for both prompt acknowledgements, including legacy bed-clear.
+  Offer camera tools in readback; viewing remains optional. Include Cura's
+  configured material/core beside printer/job reports and invalidate prompt
+  tokens when the Cura review changes. Configuration is not physical verification.
+
+- Add read-only `printer_prompts`, exact confirmation and acknowledgement tools
+  for native material warnings and bed cleanup. Bind approvals to the current
+  host, job, prompt and values; recheck before a narrowly allowlisted native action.
+- Expose reported, required and operator-confirmed material types. A mismatch
+  is explicit and can be deliberately overridden; acknowledgement does not
+  change print temperatures or profiles.
+- Retain `clear_bed`, but route it through exact cleanup-step verification.
+  Remove the broad abort/reprint fallback and refuse pre-print/cooldown states.
+- Add read-only `cura_project_review` for current/incoming values and formulas,
+  source hash, configuration revision and paginated changes before an application
+  chooses whether to import project overrides.
+- Document endpoint capabilities separately from third-party confirmation policy,
+  including explicit no-support intent and declining support recommendations.
+- Server now advertises 54 tools. Companion Cura plugin remains 0.1.15;
+  reconnect clients after deployment. No printer service restart or firmware edit.
+
 ## 0.1.16
 
 - Discover the private UltiTuner configuration in Linux XDG, macOS Application

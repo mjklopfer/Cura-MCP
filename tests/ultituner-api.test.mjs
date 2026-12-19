@@ -29,3 +29,15 @@ test('AV recording uses separate bounded capture action',async()=>{
  await h('printer_av_capture',{duration_seconds:4});assert.equal(call.operation,'capture_av');assert.equal(call.duration_seconds,4);
  await assert.rejects(()=>h('printer_av_capture',{duration_seconds:61}),/1\u201360/);
 });
+
+test('legacy bed-clear cannot bypass explicit approval or snapshot offer',async()=>{
+ const calls=[];const h=createUltiTunerHandler({origin:()=> 'http://printer.invalid',invoke:async x=>{calls.push(x);return {allowed:true,fingerprint:'state'};}});
+ const request={action:'clear_bed',values:{bed_is_clear:true}};
+ let plan=await h('confirm_ultituner_operation',request);
+ assert.equal(plan.snapshot_option.tool,'printer_camera_snapshot');
+ await assert.rejects(()=>h('ultituner_operation',{...request,confirmation_token:plan.confirmation_token}),/Explicit approval/);
+ assert.equal(calls.length,1);
+ plan=await h('confirm_ultituner_operation',request);
+ await h('ultituner_operation',{...request,confirmation_token:plan.confirmation_token,approval_confirmed:true,snapshot_choice:'unavailable'});
+ assert.equal(calls.at(-1).operation,'apply');
+});

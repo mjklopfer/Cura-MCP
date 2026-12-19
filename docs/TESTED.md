@@ -1,5 +1,108 @@
 # Tested versions and evidence boundaries
 
+## December 18 intended-color reference validation
+
+Server **0.1.21**, companion plugin **0.1.18**, Windows Cura **5.14.0**:
+a temporary two-extruder, two-sphere slice passed live captures in feature,
+per-extruder and uniform color modes. Explicit red/green yielded 11,908 red
+and 10,983 green pixels; swapping the palette exchanged the color regions.
+Uniform gray produced no red/green regions and all foreground pixels were
+achromatic under the test threshold. An incomplete explicit tool palette was
+rejected. Scene and configuration revisions were unchanged across captures.
+The test project was not saved over the original, uploaded or printed; the
+single-sphere checkpoint was restored afterward.
+
+Local checks: **32 Node tests passed, 2 platform skips; 110 Python tests passed,
+3 platform skips**. The earlier support-inclusive implementation commit passed
+all hosted bridge/controller jobs; latest commit CI is checked separately.
+Color verification demonstrates rendering, not loaded-filament detection,
+photometric camera calibration or same-tool manual filament-swap mapping.
+
+## December 18 installed MCP closeout
+
+A fresh stdio session connected to Windows Cura **5.14.0**, companion plugin
+**0.1.17**, and server **0.1.20** with **56 tools**. Live checks passed for status,
+scene/configuration reads, window capture, three bare-model arbitrary-camera PNG renders and two
+support-inclusive sliced-toolpath renders,
+native progress, REST progress, prompt readback, project review, both printer
+camera snapshots and microphone-status discovery. A false physical bed-clear
+assertion was rejected; no positive acknowledgement, printer write, motion,
+reboot or microphone recording was performed.
+
+The first renderer check exposed blank perspective and tiny orthographic output.
+Explicit OpenGL projection matrices fixed it; the final checks verified meaningful
+foreground areas (18,032 to 99,856 pixels), distinct camera images and unchanged
+scene/configuration revisions. Full-slice and through-layer-60 toolpath images
+contained the expected support (3,282 segments), interface (970) and adhesion
+(744), with 47,131 and 38,957 foreground pixels respectively. The unsliced mode
+was rejected before slicing. The restored project sliced successfully with a
+nonzero 7,635-second estimate; it was not uploaded. Cura was restarted after saving a checkpoint to
+activate the plugin; that project was restored. The printer was already finished
+and remained in cleanup. Local evidence contains the full receipt and images;
+private paths, identifiers and raw captures are excluded from this repository.
+
+Local suites: **32 Node tests passed, 2 platform skips; 107 Python tests passed,
+3 platform skips**; four microphone-service fixture tests passed. Skill validation
+and privacy checks passed. The unchanged controller harness could not compile
+locally without a C++ compiler; its Ubuntu CI job is a separate check.
+
+These results do not establish live positive bed/material acknowledgements,
+Linux/macOS rendering, unattended monitoring accuracy or audio motion diagnosis.
+The optional skill uses snapshots and advisory analysis, not an automatic safety
+interlock. An existing MCP client must reconnect to discover new tools.
+
+## December 18 native progress endpoint
+
+Server 0.1.19: 32 Node tests passed, 2 platform skips; 102 Python tests passed,
+3 platform skips. Progress tests cover job replacement, stale native metadata,
+uninitialized/invalid values, raft markers, optional XYZ failures, unavailable
+transport and the fixed read-only native method/HTTP paths. Skill validation
+and privacy scan passed.
+
+Live S5 R1 firmware 9.0.3.0 reads returned consistent job-bound layers. A read
+at raw layer 524/537 mapped to the existing matching Cura slice marker. The
+preview was selected through `cura_navigate`, and its screenshot and both camera
+stills were saved. The post-capture read still identified the same job, now at
+layer 527; that advancement is retained in the evidence receipt rather than
+claiming simultaneous capture. No printer/Cura restart, motion command, write,
+acknowledgement or MQTT subscription was used by the new endpoint.
+
+The arbitrary-angle endpoint was subsequently activated and live-verified as
+recorded in the installed closeout above. This native progress endpoint requires only the
+updated server/helper and existing private pinned SSH configuration.
+The local runtime was backed up and updated with per-file SHA-256 verification.
+A fresh stdio MCP session reported version 0.1.19, 56 tools and the read-only
+annotation, and successfully called `printer_progress_details` at layer 535/537.
+The already-connected client still needs reconnection to discover the new tool.
+
+## December 18 offscreen camera endpoint development
+
+Server 0.1.18 / companion plugin 0.1.16 source: Node tests passed (30 passed,
+2 platform skips); Python tests passed (95 passed, 3 skips). New tests cover
+camera math, arbitrary target/orbit/exact position, pole/roll stability, zoom,
+invalid parameters, a mocked detached-camera render and authenticated transport.
+The full deployment check initially caught a missing new helper in the installer
+file list; that list was fixed and the full Python suite then passed.
+At this development checkpoint live rendering/activation were pending and the
+active job was left running. Subsequent installed validation is recorded above.
+
+## December 18 guarded acknowledgement development
+
+Server 0.1.17 source: Node tests passed (28 passed, 2 platform skips);
+Python tests passed (84 passed, 3 skips). Privacy scan passed across 154 files.
+Tests cover explicit approval and snapshot-choice requirements for both prompt
+kinds and legacy bed-clear, one-use/stale approvals, changed Cura readback,
+material mismatch override, narrowly scoped native commands and project review.
+Positive printer acknowledgements use mocks; no real bed-clear or material
+warning was acknowledged for acceptance. Snapshot display uses the existing
+bounded camera tools; this update offers them in the review rather than adding
+a new camera service. An initial live Cura material-readback attempt was unavailable
+and returned the explicit unknown-data warning. A subsequent read succeeded:
+Cura 5.14.0 reported both configured cores AA 0.4 and materials PLA, with no
+visible diagnostic messages. Physical filament and colors were not verified.
+End-to-end human approval UI
+and live acknowledgements remain unverified; no printer restart was performed.
+
 ## December 8 live macOS validation
 
 - **Intel Mac, macOS 14.8.4, Cura 5.14.0: core workflow tested and passed.** Server 0.1.16 with companion plugin 0.1.15 reports the actual Cura version/PID and exposes 50 tools. A deliberately mismatched expected version was rejected.

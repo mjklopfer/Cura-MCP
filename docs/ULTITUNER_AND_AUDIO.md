@@ -4,6 +4,13 @@ Server 0.1.14 exposes seven additional tools. They are available after reconnect
 or restarting the MCP server. Merely installing this bridge does not deploy a
 printer service or change firmware, material, temperatures, motion or networking.
 
+Server 0.1.17 adds dedicated [prompt readback/acknowledgement tools](PRINTER_ACKNOWLEDGEMENTS.md).
+The existing `clear_bed` action is retained and now checks the exact native
+cleanup waiting step. It acknowledges an already cleared bed; it does not
+physically remove anything and may release the next queued job. Third-party
+confirmation UI and policy recommendations are documented in
+[application control guidance](APPLICATION_CONTROL_GUIDANCE.md).
+
 ## Dependencies and private configuration
 
 The Node server remains dependency-free. SSH features additionally need a Python
