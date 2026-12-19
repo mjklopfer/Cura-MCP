@@ -15,6 +15,9 @@ import {curaApiTools, handleCuraApi} from './cura-api.mjs';
 import {cloudApiTools, handleCloudApi} from './cloud-api.mjs';
 import {printerMonitorTools, handlePrinterMonitor, monitorMcpResult} from './printer-monitor.mjs';
 import {ultiTunerTools, handleUltiTuner} from './ultituner-api.mjs';
+import {printerPromptTools, handlePrinterPrompt} from './printer-prompts.mjs';
+import {projectReviewTools, handleProjectReview} from './project-review.mjs';
+import {printerProgressTools, handlePrinterProgress} from './printer-progress.mjs';
 
 import {connectionPath as CONNECTION_PATH, curaVersionReport, verifyCuraConnection} from "./cura-connection.mjs";
 import {printerBaseUrl} from "./printer-config.mjs";
@@ -290,11 +293,23 @@ async function handle(request) {
       instructions: connectionMessage,
       protocolVersion: request.params?.protocolVersion || "2025-06-18",
       capabilities: { tools: {} },
-      serverInfo: { name: "cura-mcp-bridge", version: "0.1.16" }
+      serverInfo: { name: "cura-mcp-bridge", version: "0.1.20" }
     };
   }
-  if (request.method === "tools/list") return { tools: [...tools, ...printerApiTools, ...curaApiTools, ...cloudApiTools, ...printerMonitorTools, ...ultiTunerTools] };
+  if (request.method === "tools/list") return { tools: [...tools, ...printerApiTools, ...curaApiTools, ...cloudApiTools, ...printerMonitorTools, ...ultiTunerTools, ...printerPromptTools, ...projectReviewTools, ...printerProgressTools] };
   if (request.method === "tools/call") {
+    if (projectReviewTools.some(tool => tool.name === request.params?.name)) {
+      const payload = await handleProjectReview(request.params.name, request.params.arguments || {});
+      return {content:[{type:'text',text:JSON.stringify(payload,null,2)}],structuredContent:payload,isError:!!payload.error};
+    }
+    if (printerProgressTools.some(tool => tool.name === request.params?.name)) {
+      const payload=await handlePrinterProgress(request.params.name,request.params.arguments||{});
+      return {content:[{type:'text',text:JSON.stringify(payload,null,2)}],structuredContent:payload};
+    }
+    if (printerPromptTools.some(tool => tool.name === request.params?.name)) {
+      const payload = await handlePrinterPrompt(request.params.name, request.params.arguments || {});
+      return {content:[{type:'text',text:JSON.stringify(payload,null,2)}],structuredContent:payload,isError:!!payload.error};
+    }
     if (ultiTunerTools.some(tool => tool.name === request.params?.name)) {
       const payload = await handleUltiTuner(request.params.name, request.params.arguments || {});
       if (payload.audio_wav_base64) {
@@ -316,7 +331,7 @@ async function handle(request) {
       if (request.params.name === 'cura_snapshot' && payload.image_png) {
         return {content:[{type:'image',mimeType:'image/png',data:payload.image_png}]};
       }
-      if (request.params.name === 'cura_screenshot' && payload.image_png) {
+      if (['cura_screenshot','cura_render_snapshot'].includes(request.params.name) && payload.image_png) {
         const {image_png, ...metadata} = payload;
         return {content:[{type:'text',text:JSON.stringify(metadata)},{type:'image',mimeType:'image/png',data:image_png}],structuredContent:metadata};
       }

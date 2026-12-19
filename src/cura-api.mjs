@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 const pending=new Map();
 const root=path.resolve(process.env.CURA_MCP_PRINT_FILE_ROOT||path.join(process.cwd(),'print_files'));
 import {connectionPath, verifyCuraConnection} from './cura-connection.mjs';
+import {renderSnapshotFields,validateRenderSnapshot} from './render-snapshot.mjs';
 const transforms=['move_objects','rotate_objects','scale_objects','mirror_objects'];
 const sceneTargets=['center_objects','merge_objects','assign_extruder','select_objects','group_objects',
   'ungroup_objects','delete_objects','duplicate_objects','set_model_settings','reset_model_settings',
@@ -50,6 +51,7 @@ export const curaApiTools=[
     {first_layer:{type:'integer',minimum:-1000},limit:{type:'integer',minimum:1,maximum:200}},[],true),
   tool('cura_estimates','Read current sliced duration and material estimates for the active plate.',{},[],true),
   tool('cura_snapshot','Capture a native isometric model image of the active build plate.',{},[],true),
+  tool('cura_render_snapshot','Render either bare model geometry or the finished sliced_toolpath, including support/interface, adhesion and tower through a selected layer. Arbitrary virtual camera angle/target/distance/zoom, perspective or orthographic. Does not change model or active view. Returns PNG and view metadata; sliced mode includes slice hash and feature counts, requires loaded Preview and plugin 0.1.17.',renderSnapshotFields,[],true),
   tool('cura_screenshot','Capture the Cura main window as displayed, including the layer preview in the Preview stage and any visible dialogs or messages. Use cura_navigate first to choose the stage. Read-only.',
     {max_width:{type:'integer',minimum:320,maximum:2560,default:1280}},[],true),
   tool('cura_diagnostics','Explain why Cura cannot slice or flags the workspace: settings in an error state with their limits, objects outside the build area and the messages Cura currently shows. Read-only.',{},[],true),
@@ -261,6 +263,7 @@ export async function handleCuraApi(name,args){
   if(name==='cura_layers')return command('inspect_layers',args);
   if(name==='cura_estimates')return command('inspect_estimates',{});
   if(name==='cura_snapshot')return command('snapshot',{});
+  if(name==='cura_render_snapshot')return command('render_snapshot',validateRenderSnapshot(args));
   if(name==='cura_screenshot')return command('screenshot',args);
   if(name==='cura_diagnostics')return command('inspect_diagnostics',{});
   if(name==='cura_wait')return waitForCura(args);

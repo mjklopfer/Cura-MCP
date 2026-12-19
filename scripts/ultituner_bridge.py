@@ -102,10 +102,7 @@ if action=='restore_backup':
  for path,row in old['files'].items():Path(path).write_bytes(base64.b64decode(row['before_b64']));Path(path).chmod(row['mode'])
  if old.get('service'):cmd(['systemctl','enable' if old['service']['before']=='enabled' else 'disable',old['service']['unit']])
 if action=='clear_bed':
- prefix=['dbus-send','--system','--dest=nl.ultimaker.printer','--type=method_call','--print-reply','/nl/ultimaker/printer','nl.ultimaker.messageProcedure']
- result=cmd(prefix+['string:REPRINT_AFTER_ABORT','string:ABORT'])
- if 'boolean true' not in result:result=cmd(prefix+['string:PRINT','string:PRINTER_CLEANED'])
- if 'boolean true' not in result:raise ValueError('Printer did not accept cleanup acknowledgement')
+ raise ValueError('Bed clearance requires the exact waiting-step prompt transport')
 if action=='restart_printer_service':cmd(['systemctl','restart','griffin.printer'])
 if action=='reboot_printer':subprocess.Popen(['systemctl','reboot'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 print(json.dumps({'requested':True,'action':action,'backup_id':backup.name,'backup_manifest':str(backup/'manifest.json'),'restart_required':bool(changes) or action=='restore_backup','automatic_restart':False,'verification':'Configuration request completed; reboot/service readiness and physical effects need separate verification.' if action in ['reboot_printer','restart_printer_service'] else 'Allowlisted operation completed'}))
@@ -161,7 +158,13 @@ def main():
  p=Path(config['transport_module']);spec=importlib.util.spec_from_file_location('private_pinned_s5_transport',p);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
  host=request.pop('host')
  data=base64.b64encode(json.dumps(request).encode()).decode()
- code='import json,base64\nrequest=json.loads(base64.b64decode('+repr(data)+'))\n'+REMOTE
+ remote=REMOTE
+ if request.get('operation')=='inspect_progress':
+  remote=(Path(__file__).resolve().parent/'printer_progress_remote.py').read_text()
+ if request.get('operation') in ('inspect_prompts','plan_prompt','acknowledge_prompt') or request.get('action')=='clear_bed':
+  folder=Path(__file__).resolve().parent
+  remote=(folder/'printer_prompt_policy.py').read_text()+'\n'+(folder/'printer_prompt_remote.py').read_text()
+ code='import json,base64\nrequest=json.loads(base64.b64decode('+repr(data)+'))\n'+remote
  with m.printer_connection(host) as c:
   i,o,e=c.exec_command('python3 -',timeout=35);i.write(code);i.channel.shutdown_write();out=o.read(512*1024).decode();err=e.read(8192).decode();status=o.channel.recv_exit_status()
   if status:raise RuntimeError(err.strip().splitlines()[-1] if err.strip() else 'Printer-side operation failed')

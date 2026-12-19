@@ -9,7 +9,7 @@ import uuid
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from .project_io import path_info, plan_save, atomic_project_write
-from . import scene_ops, post_processing, configuration_ops, comparison, cloud_ops, project_load, diagnostics
+from . import scene_ops, post_processing, configuration_ops, comparison, cloud_ops, project_load, diagnostics, render_snapshot
 
 from PyQt6.QtCore import QObject, QTimer, QUrl
 
@@ -39,13 +39,13 @@ class CuraMcpBridge(QObject, Extension):
 
     PORT = 49621
     CONNECTION_FILE = "cura-mcp-bridge.json"
-    VERSION = "0.1.15"
+    VERSION = "0.1.17"
     COMMANDS = {'load_file', 'inspect', 'get_settings', 'set_settings', 'reset_settings', 'slice', 'export_gcode',
                 'path_info', 'plan_project_save', 'save_project', 'project_save_status',
                 'inspect_extensions', 'navigate', 'inspect_configuration', 'set_configuration',
                 'inspect_estimates', 'inspect_layers', 'snapshot', 'compare_slices',
                 'comparison_status', 'cancel_comparison', 'manage_package', 'activate_extension_menu',
-                'inspect_diagnostics', 'screenshot', 'export_ufp'} | scene_ops.ACTIONS | post_processing.ACTIONS | cloud_ops.ACTIONS
+                'inspect_diagnostics', 'screenshot', 'render_snapshot', 'export_ufp'} | scene_ops.ACTIONS | post_processing.ACTIONS | cloud_ops.ACTIONS
 
     def __init__(self, parent=None):
         QObject.__init__(self, parent)
@@ -335,6 +335,8 @@ class CuraMcpBridge(QObject, Extension):
                     'material_lengths': list(info.materialLengths),
                     'material_weights': list(info.materialWeights),
                     'material_names': list(info.materialNames)}
+        if action == 'render_snapshot':
+            return render_snapshot.render(app, payload)
         if action == 'snapshot':
             import base64
             from PyQt6.QtCore import QByteArray, QBuffer, QIODevice
