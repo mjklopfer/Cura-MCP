@@ -37,6 +37,11 @@ def run(request, initial):
         def __enter__(self):return self
         def __exit__(self,*args):self.close()
     def urlopen(url,timeout):
+        if url == 'http://127.0.0.1/cluster-api/v1/printers/':
+            rows = current['cluster']
+            if isinstance(rows, Exception):
+                raise rows
+            return Response(json.dumps(rows).encode())
         assert url.startswith('http://127.0.0.1/api/v1/')
         if url.endswith('/print_job'):data={'uuid':current['job_uuid'],'state':current['job_state'],'name':current['job_name']}
         elif url.endswith('/system/firmware'):data=current['firmware']
@@ -50,6 +55,33 @@ def run(request, initial):
 
 
 class PromptAdapterTest(unittest.TestCase):
+    def test_short_version_requires_unique_supported_local_host(self):
+        host = dict(is_host=True, machine_variant='Ultimaker S5',
+                    firmware_version=p.SUPPORTED_FIRMWARE, firmware_update_status='up_to_date')
+        short = p.SUPPORTED_FIRMWARE.rsplit('.', 1)[0]
+        initial = dict(state(), firmware=short)
+        for rows in ([], {}, [None], [host, host], [dict(host, is_host=False)],
+                     [dict(host, machine_variant='Other')], [dict(host, firmware_version=short + '.1')],
+                     [dict(host, firmware_update_status='updating')], TimeoutError(), ValueError()):
+            with self.subTest(rows=rows):
+                result, calls = run({'operation':'inspect_prompts'}, dict(initial, cluster=rows))
+                self.assertFalse(result['firmware_supported'])
+                self.assertFalse(result['prompts'][0]['can_acknowledge'])
+                self.assertEqual(calls, [])
+        initial['cluster'] = [dict(host, is_host=False), host]
+        result, calls = run({'operation':'inspect_prompts'}, initial)
+        self.assertTrue(result['prompts'][0]['can_acknowledge'])
+        self.assertEqual(calls, [])
+        request = dict(operation='plan_prompt', prompt_id=result['prompts'][0]['prompt_id'],
+                       values={'bed_is_clear':True})
+        plan, _ = run(request, initial)
+        apply = dict(request, operation='acknowledge_prompt', fingerprint=plan['fingerprint'])
+        with self.assertRaises(ValueError):
+            run(apply, dict(initial, cluster=[]))
+        result, calls = run(apply, initial)
+        self.assertTrue(result['acknowledged'])
+        self.assertEqual(calls, [('messageProcedure','PRINT','PRINTER_CLEANED')])
+
     def test_inspect_never_sends_native_action(self):
         result,calls = run({'operation':'inspect_prompts'},state())
         self.assertEqual(result['prompts'][0]['kind'],'bed_clear');self.assertEqual(calls,[])

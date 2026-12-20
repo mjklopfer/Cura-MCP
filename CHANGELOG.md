@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.22
+
+- Fix false firmware rejection for S5 prompts when local REST omits a trailing
+  zero. Verify the full version against the unique local cluster host before
+  approval and again at execution. Missing or conflicting evidence blocks the write.
+  The change is confined to the MCP host. No printer update is required.
+
 ## 0.1.21
 
 - Add sliced-reference color schemes: feature type, per-extruder tones, or one
