@@ -15,6 +15,7 @@ import {curaApiTools, handleCuraApi} from './cura-api.mjs';
 import {cloudApiTools, handleCloudApi} from './cloud-api.mjs';
 import {printerMonitorTools, handlePrinterMonitor, monitorMcpResult} from './printer-monitor.mjs';
 import {ultiTunerTools, handleUltiTuner} from './ultituner-api.mjs';
+import {xyTools, handleXY} from './xy-calibration.mjs';
 import {printerPromptTools, handlePrinterPrompt} from './printer-prompts.mjs';
 import {projectReviewTools, handleProjectReview} from './project-review.mjs';
 import {printerProgressTools, handlePrinterProgress} from './printer-progress.mjs';
@@ -293,10 +294,10 @@ async function handle(request) {
       instructions: connectionMessage,
       protocolVersion: request.params?.protocolVersion || "2025-06-18",
       capabilities: { tools: {} },
-      serverInfo: { name: "cura-mcp-bridge", version: "0.1.22" }
+      serverInfo: { name: "cura-mcp-bridge", version: "0.1.23" }
     };
   }
-  if (request.method === "tools/list") return { tools: [...tools, ...printerApiTools, ...curaApiTools, ...cloudApiTools, ...printerMonitorTools, ...ultiTunerTools, ...printerPromptTools, ...projectReviewTools, ...printerProgressTools] };
+  if (request.method === "tools/list") return { tools: [...tools, ...printerApiTools, ...curaApiTools, ...cloudApiTools, ...printerMonitorTools, ...ultiTunerTools, ...xyTools, ...printerPromptTools, ...projectReviewTools, ...printerProgressTools] };
   if (request.method === "tools/call") {
     if (projectReviewTools.some(tool => tool.name === request.params?.name)) {
       const payload = await handleProjectReview(request.params.name, request.params.arguments || {});
@@ -304,6 +305,10 @@ async function handle(request) {
     }
     if (printerProgressTools.some(tool => tool.name === request.params?.name)) {
       const payload=await handlePrinterProgress(request.params.name,request.params.arguments||{});
+      return {content:[{type:'text',text:JSON.stringify(payload,null,2)}],structuredContent:payload};
+    }
+    if (xyTools.some(tool => tool.name === request.params?.name)) {
+      const payload = await handleXY(request.params.name, request.params.arguments || {});
       return {content:[{type:'text',text:JSON.stringify(payload,null,2)}],structuredContent:payload};
     }
     if (printerPromptTools.some(tool => tool.name === request.params?.name)) {

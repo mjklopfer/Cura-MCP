@@ -1,5 +1,6 @@
 """Runs on the printer after the pure policy source. Native DBus; no UI/firmware patch."""
 import json
+import urllib.error
 import urllib.request
 import dbus
 
@@ -35,7 +36,13 @@ def verified_firmware():
 
 
 def read_state():
-    job = read_api('/print_job')
+    try:
+        job = read_api('/print_job')
+    except urllib.error.HTTPError as exc:
+        exc.close()
+        if exc.code != 404 or read_api('/printer/status') != 'idle':
+            raise
+        job = {}
     if not isinstance(job, dict):
         job = {}
     faults = []
@@ -64,11 +71,13 @@ def send(command):
     raise ValueError('Non-allowlisted printer acknowledgement')
 
 
-state = read_state()
 operation = request.get('operation')
-if operation == 'inspect_prompts':
-    print(json.dumps(inspect_prompts(state)))
+if operation in ('xy_status', 'xy_plan', 'xy_execute'):
+    print(json.dumps(handle_xy(), allow_nan=False))
+elif operation == 'inspect_prompts':
+    print(json.dumps(inspect_prompts(read_state())))
 else:
+    state = read_state()
     legacy = request.get('action') == 'clear_bed'
     if legacy:
         candidates = [p for p in inspect_prompts(state)['prompts'] if p['kind'] == 'bed_clear']

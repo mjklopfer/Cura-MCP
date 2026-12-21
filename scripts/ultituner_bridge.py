@@ -161,9 +161,11 @@ def main():
  remote=REMOTE
  if request.get('operation')=='inspect_progress':
   remote=(Path(__file__).resolve().parent/'printer_progress_remote.py').read_text()
- if request.get('operation') in ('inspect_prompts','plan_prompt','acknowledge_prompt') or request.get('action')=='clear_bed':
+ xy=request.get('operation') in ('xy_status','xy_plan','xy_execute')
+ if xy or request.get('operation') in ('inspect_prompts','plan_prompt','acknowledge_prompt') or request.get('action')=='clear_bed':
   folder=Path(__file__).resolve().parent
-  remote=(folder/'printer_prompt_policy.py').read_text()+'\n'+(folder/'printer_prompt_remote.py').read_text()
+  prefix=''.join((folder/n).read_text()+'\n' for n in ('xy_calibration.py','xy_remote.py')) if xy else ''
+  remote=prefix+(folder/'printer_prompt_policy.py').read_text()+'\n'+(folder/'printer_prompt_remote.py').read_text()
  code='import json,base64\nrequest=json.loads(base64.b64decode('+repr(data)+'))\n'+remote
  with m.printer_connection(host) as c:
   i,o,e=c.exec_command('python3 -',timeout=35);i.write(code);i.channel.shutdown_write();out=o.read(512*1024).decode();err=e.read(8192).decode();status=o.channel.recv_exit_status()

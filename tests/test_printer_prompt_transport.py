@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 import types
 import unittest
+import urllib.error
 from unittest.mock import patch
 from test_printer_prompts import p, state
 
@@ -43,6 +44,8 @@ def run(request, initial):
                 raise rows
             return Response(json.dumps(rows).encode())
         assert url.startswith('http://127.0.0.1/api/v1/')
+        if url.endswith('/print_job') and current.get('missing_job'):
+            raise urllib.error.HTTPError(url,404,'No job',{},None)
         if url.endswith('/print_job'):data={'uuid':current['job_uuid'],'state':current['job_state'],'name':current['job_name']}
         elif url.endswith('/system/firmware'):data=current['firmware']
         elif url.endswith('/printer/status'):data=current['printer_state']
@@ -81,6 +84,14 @@ class PromptAdapterTest(unittest.TestCase):
         result, calls = run(apply, initial)
         self.assertTrue(result['acknowledged'])
         self.assertEqual(calls, [('messageProcedure','PRINT','PRINTER_CLEANED')])
+
+    def test_missing_job_only_normal_while_idle(self):
+        initial = dict(state(), missing_job=True, printer_state='idle', procedures={})
+        result, calls = run({'operation':'inspect_prompts'}, initial)
+        self.assertEqual(result['prompts'], [])
+        self.assertEqual(calls, [])
+        with self.assertRaises(urllib.error.HTTPError):
+            run({'operation':'inspect_prompts'}, dict(initial, printer_state='printing'))
 
     def test_inspect_never_sends_native_action(self):
         result,calls = run({'operation':'inspect_prompts'},state())

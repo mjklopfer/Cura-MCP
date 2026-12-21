@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.23
+
+- Treat a missing print job (HTTP 404) as empty only when the printer reports idle.
+
+- Add three guarded XY calibration tools for S5 R1. Check both materials
+  independently of color, preserve the pre-start readings and prompt for
+  sheet comparison after cooldown. Verify signed half-step input against
+  both live axes and the saved record for the ordered core pair.
+- Exercise native reads on the printer and writes with fixtures only.
+  See [procedure, limitations and recovery](docs/XY_CALIBRATION.md).
+
 ## 0.1.22
 
 - Fix false firmware rejection for S5 prompts when local REST omits a trailing

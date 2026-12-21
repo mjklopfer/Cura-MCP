@@ -7,12 +7,16 @@ Node stdio server, and S5 R1 hardware/protocol research.
 
 Independent community project; not affiliated with or supported by UltiMaker.
 
-Current source: MCP server **0.1.22** (**56 tools**), companion Cura plugin
+Current source: MCP server **0.1.23** (**59 tools**), companion Cura plugin
 **0.1.18**. Separate bare-model and support-inclusive sliced-toolpath reference
 options share the arbitrary virtual camera, with feature, per-extruder or uniform
 tones for sliced references. Live Windows Cura 5.14 checks passed for the offscreen camera,
 native progress and existing camera reads; see [tested versions](docs/TESTED.md)
 and [render snapshots](docs/RENDER_SNAPSHOTS.md).
+
+[Guarded S5 XY calibration](docs/XY_CALIBRATION.md) uses the native wizard,
+manual sheet readings and per-core-pair saved offset verification. Live status
+and existing offset readback passed. Calibration writes remain experimental.
 
 ## Reference configuration
 
