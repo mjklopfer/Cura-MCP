@@ -1,5 +1,18 @@
 # Tested versions and evidence boundaries
 
+## S5 R1 XY calibration readback in 0.1.23
+
+A fresh MCP connection listed 59 tools. Read-only checks matched the active
+X and Y readings to the saved record for the installed core pair. Supplying
+an intentionally incorrect expected X failed verification while Y still
+matched. The idle printer returned no pending prompts. No firmware changes
+were required. The test used an existing printer with developer SSH enabled.
+
+Local checks passed 35 Node tests and 122 Python tests with five skips across
+the two suites. Wizard start, axis writes, finish and abort used fixtures.
+No live calibration print or offset write was attempted. See the
+[operator guide](XY_CALIBRATION.md) for prerequisites and verification.
+
 ## December 18 intended-color reference validation
 
 Server **0.1.21**, companion plugin **0.1.18**, Windows Cura **5.14.0**:

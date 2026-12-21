@@ -7,6 +7,29 @@ Contrast helps when reading the pattern. Material Station selection is currently
 left to the printer UI. This procedure changes XY for the ordered installed
 core pair only. It does not tune Z or send arbitrary G-code.
 
+## What runs where
+
+The three tools are MCP endpoints on the controlling computer. They do not
+add HTTP routes to the printer. On the tested S5 R1 build, the stock printer
+software already provides the native wizard and its D-Bus methods. No
+firmware patch, replacement wizard, persistent helper, new listening port or
+printer reboot is required. Calibration itself does change saved XY settings
+when you approve a correction.
+
+Enable [developer-mode SSH](SSH_ACCESS.md) and configure the
+[host-key-verified transport](ULTITUNER_AND_AUDIO.md) on the MCP host.
+Restart the MCP client connection after updating the server. Enabling SSH
+alone does not configure the client. For each request the host sends a
+short-lived Python helper over the authenticated connection. It runs on
+the printer, checks local state and calls the existing printer service.
+Neither the optional camera modifications nor microphone service is required.
+If a camera is unavailable, record that choice during review.
+
+The firmware check covers S5 R1 build 9.0.3 with fourth component zero.
+See [version checks](PRINTER_ACKNOWLEDGEMENTS.md#firmware-verification-in-0122).
+Readback was tested on an existing S5 installation. A freshly reset stock
+printer and the complete physical wizard sequence remain untested.
+
 ## Operator sequence
 
 1. Call `printer_xy_calibration_status`. Review identity, readiness, blockers,

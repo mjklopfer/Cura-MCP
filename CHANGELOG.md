@@ -2,6 +2,11 @@
 
 ## 0.1.23
 
+- XY calibration uses the S5's existing D-Bus wizard over configured,
+  host-key-verified developer SSH. No firmware modification, persistent
+  printer service, additional listener or printer reboot is required.
+  Server 0.1.23 exposes 59 tools. The Cura companion stays at 0.1.18.
+
 - Treat a missing print job (HTTP 404) as empty only when the printer reports idle.
 
 - Add three guarded XY calibration tools for S5 R1. Check both materials

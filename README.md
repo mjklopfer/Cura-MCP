@@ -15,7 +15,11 @@ native progress and existing camera reads; see [tested versions](docs/TESTED.md)
 and [render snapshots](docs/RENDER_SNAPSHOTS.md).
 
 [Guarded S5 XY calibration](docs/XY_CALIBRATION.md) uses the native wizard,
-manual sheet readings and per-core-pair saved offset verification. Live status
+manual sheet readings and per-core-pair saved offset verification.
+**No firmware modification is required for XY calibration.** The tools run
+through the MCP server using [developer-mode SSH](docs/SSH_ACCESS.md) with
+host-key verification. They use the printer's existing D-Bus interface and
+require no new printer service, network port or reboot. Live status
 and existing offset readback passed. Calibration writes remain experimental.
 
 ## Reference configuration
