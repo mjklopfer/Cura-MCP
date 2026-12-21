@@ -12,6 +12,15 @@ The optional existing pinned SSH transport must be configured as described in
 new printer daemon, listener, firmware patch or Cura plugin update is needed.
 Reconnect the MCP client to discover the new tools.
 
+## Firmware verification in 0.1.22
+
+The S5 R1 returned 9.0.3 from local REST and the same version with a fourth zero component from Cura Connect.
+An exact supported full version still works directly. For the short spelling
+the adapter also requires one local S5 host with the exact supported build
+and up_to_date status from the loopback cluster inventory. Offline, ambiguous
+or conflicting inventory leaves the short spelling unsupported. The same
+check runs when re-reading state for execution. This does not grant approval.
+
 ## Read the current prompt and its parameters
 
 `printer_prompts` makes no acknowledgement. It returns the job name/identity,

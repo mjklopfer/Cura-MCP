@@ -1,5 +1,6 @@
 """Runs on the printer after the pure policy source. Native DBus; no UI/firmware patch."""
 import json
+import urllib.error
 import urllib.request
 import dbus
 
@@ -14,8 +15,34 @@ printer = dbus.Interface(bus.get_object('nl.ultimaker.printer', '/nl/ultimaker/p
 faults_service = dbus.Interface(bus.get_object('nl.ultimaker.Marvin1', '/nl/ultimaker/Marvin1'), 'nl.ultimaker.Marvin1')
 
 
+def verified_firmware():
+    version = read_api('/system/firmware')
+    # S5 local REST omits the final zero. Never infer that component.
+    if not isinstance(version, str) or version + '.0' != SUPPORTED_FIRMWARE:
+        return version
+    try:
+        with urllib.request.urlopen('http://127.0.0.1/cluster-api/v1/printers/', timeout=5) as response:
+            rows = json.load(response)
+    except (OSError, ValueError):
+        return version
+    if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+        return version
+    hosts = [row for row in rows if row.get('is_host') is True]
+    if (len(hosts) == 1 and hosts[0].get('machine_variant') == 'Ultimaker S5'
+            and hosts[0].get('firmware_version') == SUPPORTED_FIRMWARE
+            and hosts[0].get('firmware_update_status') == 'up_to_date'):
+        return hosts[0]['firmware_version']
+    return version
+
+
 def read_state():
-    job = read_api('/print_job')
+    try:
+        job = read_api('/print_job')
+    except urllib.error.HTTPError as exc:
+        exc.close()
+        if exc.code != 404 or read_api('/printer/status') != 'idle':
+            raise
+        job = {}
     if not isinstance(job, dict):
         job = {}
     faults = []
@@ -29,7 +56,7 @@ def read_state():
                          loaded_material=str(data.get('material_type_selected', ''))[:80],
                          required_material=str(data.get('material_type_print', ''))[:80])
         faults.append(fault)
-    return {'firmware': read_api('/system/firmware'), 'printer_state': read_api('/printer/status'),
+    return {'firmware': verified_firmware(), 'printer_state': read_api('/printer/status'),
             'job_uuid': job.get('uuid'), 'job_name': job.get('name'), 'job_state': job.get('state'),
             'procedures': {str(k): str(v) for k, v in printer.getActiveProcedures()},
             'faults': sorted(faults, key=lambda f: f['uuid'])}
@@ -44,11 +71,13 @@ def send(command):
     raise ValueError('Non-allowlisted printer acknowledgement')
 
 
-state = read_state()
 operation = request.get('operation')
-if operation == 'inspect_prompts':
-    print(json.dumps(inspect_prompts(state)))
+if operation in ('xy_status', 'xy_plan', 'xy_execute'):
+    print(json.dumps(handle_xy(), allow_nan=False))
+elif operation == 'inspect_prompts':
+    print(json.dumps(inspect_prompts(read_state())))
 else:
+    state = read_state()
     legacy = request.get('action') == 'clear_bed'
     if legacy:
         candidates = [p for p in inspect_prompts(state)['prompts'] if p['kind'] == 'bed_clear']

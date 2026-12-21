@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.1.23
+
+- XY calibration uses the S5's existing D-Bus wizard over configured,
+  host-key-verified developer SSH. No firmware modification, persistent
+  printer service, additional listener or printer reboot is required.
+  Server 0.1.23 exposes 59 tools. The Cura companion stays at 0.1.18.
+
+- Treat a missing print job (HTTP 404) as empty only when the printer reports idle.
+
+- Add three guarded XY calibration tools for S5 R1. Check both materials
+  independently of color, preserve the pre-start readings and prompt for
+  sheet comparison after cooldown. Verify signed half-step input against
+  both live axes and the saved record for the ordered core pair.
+- Exercise native reads on the printer and writes with fixtures only.
+  See [procedure, limitations and recovery](docs/XY_CALIBRATION.md).
+
+## 0.1.22
+
+- Fix false firmware rejection for S5 prompts when local REST omits a trailing
+  zero. Verify the full version against the unique local cluster host before
+  approval and again at execution. Missing or conflicting evidence blocks the write.
+  The change is confined to the MCP host. No printer update is required.
+
 ## 0.1.21
 
 - Add sliced-reference color schemes: feature type, per-extruder tones, or one
