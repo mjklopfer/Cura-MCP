@@ -93,5 +93,8 @@ only Y. Do not operate the touchscreen concurrently with MCP writes. The
 native interface has no atomic compare-and-send or multi-axis transaction.
 If a step is unavailable remotely use the native screen after inspecting it.
 
-Live S5 checks covered idle status and comparison of existing saved values.
-Wizard motion, printing, correction and abort were tested with fixtures only.
+## Validation
+
+The [live S5 test](TESTED.md) covered pattern printing, touchscreen completion
+and MCP verification of the saved offsets. Remote corrections and abort remain
+experimental. Use the printed sheet to read the values manually.

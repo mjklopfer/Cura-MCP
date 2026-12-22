@@ -1,5 +1,14 @@
 # Tested versions and evidence boundaries
 
+## S5 R1 calibration follow-up, December 21
+
+The MCP started the native XY pattern on an S5 R1 running firmware 9.0.3.0.
+The printer printed both colors and reached the glass removal prompt after
+cooldown. The operator completed the wizard on the touchscreen. A subsequent
+MCP read confirmed both active offsets matched the saved values for that core
+pair. Remote entry of corrections and abort remain experimental and have
+only been tested with fixtures. See [XY calibration](XY_CALIBRATION.md).
+
 ## S5 R1 XY calibration readback in 0.1.23
 
 A fresh MCP connection listed 59 tools. Read-only checks matched the active
