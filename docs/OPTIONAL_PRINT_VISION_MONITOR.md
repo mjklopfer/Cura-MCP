@@ -1,14 +1,15 @@
 # Optional visual print monitoring skill
 
-User-requested design direction, December 18, 2026. **Planned, opt-in and
-advisory. Automated vision inference, camera calibration and automated printer
-intervention are not implemented or validated by this document.**
+The [print monitoring skill](../skills/cura-print-monitor/SKILL.md) lets an
+assistant inspect a running job using snapshots from one or more cameras,
+[native layer progress](NATIVE_PRINT_PROGRESS.md) and [Cura reference views](RENDER_SNAPSHOTS.md).
+A second viewpoint can help when the print head obscures the part.
 
-Packaging: the [cura-print-monitor skill](../skills/cura-print-monitor/SKILL.md)
-orchestrates existing MCP camera, job-status and Cura reference routines with
-the host assistant's vision capability. This is not a separate program, daemon
-or printer firmware component. The skill instructions are available in this
-repository; reliable automatic registration/detection remains development work.
+Autonomous evaluation of print progress from visual or acoustic signals is a
+research goal. The current workflow is advisory. It cannot reliably diagnose
+a failed print or authorize intervention. Audio is off by default. Optional
+[audio capture](ULTITUNER_AND_AUDIO.md) requires a compatible microphone,
+a configured endpoint and explicit consent because it may record nearby speech.
 
 ## Invocation modes and low-bandwidth operation
 
