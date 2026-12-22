@@ -1,13 +1,15 @@
 # Cura MCP
 
 Cura MCP gives AI assistants and other MCP clients programmatic control of
-**UltiMaker Cura** through the Model Context Protocol. It connects project
-preparation and slicing in Cura with job management and monitoring on the
-**UltiMaker S5**.
+**UltiMaker Cura** through the Model Context Protocol. Its project preparation
+and slicing tools apply to the full range of 3D printers supported by Cura.
 
-The repository also provides testing, interfacing and integration documentation
-for the **UltiMaker S5 R1**. Independent community project. Not affiliated with
-or supported by UltiMaker.
+The **UltiMaker S5 R1** serves as a reference implementation for extending
+Cura MCP with direct printer control and monitoring. The repository documents
+the [printer interfaces](docs/ENDPOINTS.csv), [integration](docs/DEPLOYMENT.md)
+and [testing](docs/TESTED.md) in detail.
+
+Cura MCP is an independent community project. It is not affiliated with or supported by UltiMaker.
 
 [Quick start](#quick-start) | [Tool reference](docs/TOOLS.md) | [Compatibility](docs/TESTED.md) | [Changelog](CHANGELOG.md)
 
@@ -18,14 +20,14 @@ or supported by UltiMaker.
 | [Project preparation](docs/CURA_SCENE_OPERATIONS.md) | Load models and 3MF projects, arrange parts on the build plate, assign extruders and save editable projects. |
 | [Print configuration](docs/CURA_CONFIGURATION.md) | Select machine and material profiles, inspect print cores and apply settings to the entire plate or individual parts. |
 | [Slicing and analysis](docs/RENDER_SNAPSHOTS.md) | Compare slice estimates, inspect layers and toolpaths, preview supports and material colors, and export G-code or UFP files. |
-| [Printer control](docs/PRINTER_ACKNOWLEDGEMENTS.md) | Submit jobs, manage the queue, review printer prompts and confirm actions such as pause, resume and abort. |
-| [Monitoring](docs/PRINTER_MONITORING.md) | Check temperatures, track print progress and inspect the build plate through one or more cameras. |
+| [S5 printer control](docs/PRINTER_ACKNOWLEDGEMENTS.md) | Submit jobs, manage the queue, review printer prompts and confirm actions such as pause, resume and abort. |
+| [S5 monitoring](docs/PRINTER_MONITORING.md) | Check temperatures, track print progress and inspect the build plate through one or more cameras. |
 
 ## Architecture
 
 The MCP client launches a dependency-free Node.js server. A plugin running
 inside Cura handles desktop operations over an authenticated loopback
-connection. The server queries the printer separately over the local network.
+connection. The optional S5 integration communicates with the printer over the local network.
 
 ```text
 MCP client --stdio--> Cura MCP server --loopback--> Cura plugin
