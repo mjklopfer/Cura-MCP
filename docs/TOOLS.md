@@ -1,6 +1,6 @@
 # MCP tools
 
-There are 50 tools. The [complete local HTTP inventory](ENDPOINTS.csv) lists printer method/path operations. Read-only inspection of Cura
+The [complete local HTTP inventory](ENDPOINTS.csv) lists printer method/path operations. Read-only inspection of Cura
 uses an authenticated loopback POST internally to schedule work on Cura's main
 thread; it does not imply a printer write.
 
